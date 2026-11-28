@@ -195,30 +195,8 @@ export function TrafficAnalyticsPage({ onOpenProofModal }) {
         />
       )}
 
-      {/* 3. Embedded Interactive Leaflet Bottleneck Map */}
-      <div className="ui-card bottleneck-map-container" style={{ padding: '0', overflow: 'hidden', marginBottom: '20px', borderRadius: 'var(--card-radius, 12px)', border: '1px solid var(--border-line)' }}>
-        <div style={{
-          padding: '14px 18px',
-          borderBottom: '1px solid var(--border-line)',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          background: 'var(--bg-subtle)'
-        }}>
-          <div>
-            <div style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              Interactive Delhi Corridor Bottleneck Map
-            </div>
-            <div style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
-              Leaflet visualization of critical stretches colored by load ratio. Click any stretch to zoom and inspect.
-            </div>
-          </div>
-          {isLoading && (
-            <span style={{ fontSize: '11px', color: 'var(--text-primary)', fontWeight: 600 }}>
-              Updating map layers...
-            </span>
-          )}
-        </div>
+      {/* 3. Embedded Interactive Leaflet Bottleneck & Route Map */}
+      <div style={{ marginBottom: '20px' }}>
         <OperatorBottleneckMap
           hotspots={hotspots}
           selectedStretch={selectedStretch}

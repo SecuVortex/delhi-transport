@@ -3,12 +3,11 @@ import { useSettings } from '../../context/SettingsContext.jsx';
 
 /**
  * RouteResult Component
- * Refined Commuter Journey Card:
- * 1. Bold Bus Route Badge
- * 2. Duration + Distance (km) + Stop Count (tabular numerals)
- * 3. Glanceable Crowding Pill with semantic dots (#16A34A, #D97706, #DC2626)
- * 4. Expandable "Show stops & crowding breakdown ▾" panel with per-stretch indicators
- * 5. Theme safe across Light and Dark modes with 12px rounded corners
+ * Senior-friendly, non-technical Journey Option Card:
+ * 1. Clear Badge: Direct Bus (No Change) vs 1 Bus Change
+ * 2. Big readable Duration + Arrive/Leave Times + Seat Availability Pill
+ * 3. 1-line Boarding Summary (Bus No + Stand/Bay)
+ * 4. Expandable 1st, 2nd, 3rd... Stop Sequence & Timings
  */
 export function RouteResult({ routeOption, isSelected, onSelect, onSelectStretch }) {
   if (!routeOption) return null;
@@ -16,7 +15,6 @@ export function RouteResult({ routeOption, isSelected, onSelect, onSelectStretch
   const { formatTime, t } = useSettings();
   const [isExpanded, setIsExpanded] = useState(false);
 
-  // Derive standardized crowding pill color and label
   const rawPill = (routeOption.crowding_pill || 'GREEN').toUpperCase();
   const isRed = rawPill === 'RED' || rawPill.includes('CROWD');
   const isAmber = rawPill === 'AMBER' || rawPill.includes('STAND') || rawPill.includes('MODERATE');
@@ -32,11 +30,12 @@ export function RouteResult({ routeOption, isSelected, onSelect, onSelectStretch
     : isAmber
       ? 'rgba(217, 119, 6, 0.3)'
       : 'rgba(22, 163, 74, 0.3)';
-  const pillLabel =
-    routeOption.crowding_label ||
-    (isRed ? t('crowded') : isAmber ? t('standing_room') : t('seats_available'));
+  const pillLabel = isRed
+    ? t('crowded')
+    : isAmber
+      ? t('standing_room')
+      : t('seats_available');
 
-  // Category Tag badge styling
   const cardType = routeOption.card_type || 'fastest';
   const tagText =
     routeOption.tag ||
@@ -46,15 +45,19 @@ export function RouteResult({ routeOption, isSelected, onSelect, onSelectStretch
         ? t('leave_later_seats')
         : t('more_comfortable'));
 
-  const confidence = routeOption.confidence || 'HIGH';
   const stretches = routeOption.stretches || [];
+  const stopTimeline = Array.isArray(routeOption.stopTimeline) ? routeOption.stopTimeline : [];
   const busBadge = routeOption.busBadge || routeOption.route || 'DTC Bus';
-  const distanceText = routeOption.distanceKm ? `${routeOption.distanceKm} km` : 'Direct stretch';
-  const stopCountText = `${routeOption.stopCount || (stretches.length + 1)} stops`;
-  const riderText = routeOption.riderEstimate || '~18/70 riders';
+  const distanceText = routeOption.distanceKm ? `${routeOption.distanceKm} km` : '';
+  const stopCount = routeOption.stopCount || stopTimeline.length || (stretches.length + 1);
+  const transfers = routeOption.transfers || 0;
 
   const formattedDepTime = formatTime(routeOption.depTime);
   const formattedArrTime = formatTime(routeOption.arrTime);
+
+  const transferSummaryText = transfers === 0
+    ? t('direct_no_change')
+    : `${t('one_bus_change')} (${t('bus_change_at')} ${routeOption.transferStopName || 'Interchange'})`;
 
   const handleStretchClick = (e, st) => {
     e.stopPropagation();
@@ -79,7 +82,7 @@ export function RouteResult({ routeOption, isSelected, onSelect, onSelectStretch
       style={{
         cursor: 'pointer',
         backgroundColor: isSelected ? 'var(--bg-subtle)' : 'var(--bg-card)',
-        border: isSelected ? '1px solid var(--btn-bg)' : '1px solid var(--border-line)',
+        border: isSelected ? '1.5px solid var(--btn-bg)' : '1px solid var(--border-line)',
         borderRadius: 'var(--card-radius, 12px)',
         padding: '16px 18px',
         marginBottom: '12px',
@@ -87,16 +90,15 @@ export function RouteResult({ routeOption, isSelected, onSelect, onSelectStretch
         transition: 'all 180ms cubic-bezier(0.16, 1, 0.3, 1)'
       }}
     >
-      {/* 1. Top Header: Category Tag + Bus Route Badge + Confidence Badge */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+      {/* 1. Header: Tag + Bus Number + Direct/Transfer Clarity */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '6px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          {/* Tag */}
           <span
             style={{
               fontSize: '10.5px',
-              fontWeight: 600,
+              fontWeight: 700,
               textTransform: 'uppercase',
-              letterSpacing: '0.08em',
+              letterSpacing: '0.06em',
               color: 'var(--text-primary)',
               backgroundColor: 'var(--bg-subtle)',
               border: '1px solid var(--border-line)',
@@ -107,7 +109,6 @@ export function RouteResult({ routeOption, isSelected, onSelect, onSelectStretch
             {tagText}
           </span>
 
-          {/* Bus Route Badge */}
           <span
             style={{
               display: 'inline-flex',
@@ -115,13 +116,11 @@ export function RouteResult({ routeOption, isSelected, onSelect, onSelectStretch
               gap: '4px',
               backgroundColor: 'var(--btn-bg)',
               color: 'var(--btn-text)',
-              fontSize: '11px',
+              fontSize: '11.5px',
               fontWeight: 700,
-              padding: '2px 8px',
-              borderRadius: '6px',
-              letterSpacing: '0.02em'
+              padding: '3px 9px',
+              borderRadius: '6px'
             }}
-            title="Designated DTC bus route to board"
           >
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
               <rect width="16" height="16" x="4" y="3" rx="2" />
@@ -135,58 +134,42 @@ export function RouteResult({ routeOption, isSelected, onSelect, onSelectStretch
           </span>
         </div>
 
-        {/* Confidence Badge */}
-        <div
+        <span
           style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '4px',
-            fontSize: '10px',
-            fontWeight: 600,
-            color: 'var(--text-muted)',
-            backgroundColor: 'var(--bg-subtle)',
-            border: '1px solid var(--border-line)',
-            padding: '2px 7px',
-            borderRadius: '999px',
-            cursor: 'help'
+            fontSize: '11px',
+            fontWeight: 700,
+            color: transfers === 0 ? '#16A34A' : '#D97706',
+            backgroundColor: transfers === 0 ? 'rgba(22, 163, 74, 0.1)' : 'rgba(217, 119, 6, 0.1)',
+            padding: '2px 8px',
+            borderRadius: '999px'
           }}
-          title="Confidence grounded in October 2026 Delhi ETM ticketing validation records"
         >
-          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <circle cx="12" cy="12" r="10" />
-            <path d="M12 16v-4" />
-            <path d="M12 8h.01" />
-          </svg>
-          <span className="editorial-meta">Proof: {confidence}</span>
-        </div>
+          {transfers === 0 ? t('direct_trip') : t('one_bus_change')}
+        </span>
       </div>
 
-      {/* 2. Main Timing & Glanceable Crowding Pill Row */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '6px' }}>
+      {/* 2. Duration, Time Window & Seat Pill */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: '8px' }}>
           <span
             className="tabular-nums"
-            style={{ fontSize: '22px', fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}
+            style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}
           >
             {routeOption.totalTime}
           </span>
-          <span
-            className="tabular-nums"
-            style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 400 }}
-          >
-            {formattedDepTime} - {formattedArrTime}
+          <span className="tabular-nums" style={{ fontSize: '12.5px', color: 'var(--text-muted)', fontWeight: 500 }}>
+            {formattedDepTime} &rarr; {formattedArrTime}
           </span>
         </div>
 
-        {/* Glanceable Crowding Decision Pill */}
         <span
           className="tabular-nums"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
             gap: '5px',
-            fontSize: '11px',
-            fontWeight: 600,
+            fontSize: '11.5px',
+            fontWeight: 700,
             padding: '3px 10px',
             borderRadius: '999px',
             color: pillColor,
@@ -194,111 +177,62 @@ export function RouteResult({ routeOption, isSelected, onSelect, onSelectStretch
             border: `1px solid ${pillBorder}`
           }}
         >
-          <span
-            style={{
-              width: '6px',
-              height: '6px',
-              borderRadius: '50%',
-              backgroundColor: pillColor,
-              flexShrink: 0
-            }}
-          />
-          <span>{pillLabel} · {riderText}</span>
+          <span style={{ width: '6px', height: '6px', borderRadius: '50%', backgroundColor: pillColor, flexShrink: 0 }} />
+          <span>{pillLabel}</span>
         </span>
       </div>
 
-      {/* 3. Duration + Distance + Stop Count Summary */}
+      {/* 3. Plain-Language Boarding Summary */}
       <div
-        className="tabular-nums"
-        style={{ fontSize: '11.5px', fontWeight: 500, color: 'var(--text-muted)', marginBottom: '10px' }}
+        style={{
+          fontSize: '12px',
+          color: 'var(--text-primary)',
+          backgroundColor: 'var(--bg-subtle)',
+          borderRadius: '8px',
+          padding: '7px 10px',
+          marginBottom: '8px',
+          lineHeight: 1.4
+        }}
       >
-        <span>{routeOption.totalTime} · {distanceText} · {stopCountText}</span>
+        <div><strong>{transferSummaryText}</strong></div>
+        <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '2px' }}>
+          {stopCount} stops{distanceText ? ` · ${distanceText}` : ''}
+          {routeOption.boardingPlatform ? ` · Board at ${routeOption.boardingPlatform}` : ''}
+          {routeOption.frequency ? ` · ${routeOption.frequency}` : ''}
+        </div>
       </div>
 
-      {/* 4. Expandable "Show stops & crowding breakdown ▾" */}
-      {stretches.length > 0 && (
-        <div style={{ marginTop: '6px' }}>
-          {/* Segmented Color Progression Bar */}
-          <div
-            style={{
-              display: 'flex',
-              height: '7px',
-              borderRadius: '999px',
-              overflow: 'hidden',
-              gap: '2px',
-              backgroundColor: 'var(--border-line)',
-              cursor: 'pointer'
-            }}
+      {/* 4. Expandable 1st, 2nd, 3rd Stop Sequence */}
+      {(stopTimeline.length > 0 || stretches.length > 0) && (
+        <div>
+          <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               setIsExpanded(!isExpanded);
             }}
-            title="Click to toggle stops and crowding breakdown"
-          >
-            {stretches.map((st, i) => {
-              const stLevel = (st.crowding_level || rawPill).toUpperCase();
-              const stColor =
-                stLevel.includes('CROWD') || stLevel === 'RED'
-                  ? '#DC2626'
-                  : stLevel.includes('STAND') || stLevel === 'AMBER'
-                    ? '#D97706'
-                    : '#16A34A';
-              return (
-                <div
-                  key={i}
-                  style={{
-                    flex: 1,
-                    backgroundColor: stColor,
-                    height: '100%',
-                    transition: 'opacity 0.15s ease'
-                  }}
-                  title={`${st.from_stop_name || 'Stop'} -> ${st.to_stop_name || 'Stop'}: ${st.crowding_label || stLevel}`}
-                />
-              );
-            })}
-          </div>
-
-          <div
             style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginTop: '6px'
+              background: 'none',
+              border: 'none',
+              color: 'var(--text-primary)',
+              fontSize: '11.5px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              padding: '2px 0',
+              textDecoration: 'underline',
+              textUnderlineOffset: '2px'
             }}
           >
-            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-              {stretches.length} corridor stretch{stretches.length > 1 ? 'es' : ''}
-            </span>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsExpanded(!isExpanded);
-              }}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--text-primary)',
-                fontSize: '11.5px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                padding: '2px 0',
-                textDecoration: 'underline',
-                textUnderlineOffset: '2px'
-              }}
-            >
-              {isExpanded ? 'Hide stops & crowding breakdown ▲' : 'Show stops & crowding breakdown ▼'}
-            </button>
-          </div>
+            {isExpanded ? `${t('hide_stops_btn')} ▲` : `${t('show_stops_btn')} ▼`}
+          </button>
 
-          {/* Expanded Stops Panel */}
           {isExpanded && (
             <div
               style={{
-                marginTop: '10px',
+                marginTop: '8px',
                 padding: '10px 12px',
                 backgroundColor: 'var(--bg-subtle)',
-                borderRadius: 'var(--card-radius, 12px)',
+                borderRadius: '10px',
                 border: '1px solid var(--border-line)',
                 display: 'flex',
                 flexDirection: 'column',
@@ -306,91 +240,93 @@ export function RouteResult({ routeOption, isSelected, onSelect, onSelectStretch
               }}
               onClick={(e) => e.stopPropagation()}
             >
-              <div
-                style={{
-                  fontSize: '10px',
-                  fontWeight: 600,
-                  color: 'var(--text-muted)',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.06em',
-                  marginBottom: '2px'
-                }}
-              >
-                Stop Sequence &amp; Crowding (Click stretch to highlight on map)
-              </div>
-
-              {stretches.map((st, sIdx) => {
-                const sLevel = (st.crowding_level || rawPill).toUpperCase();
-                const isStretchRed = sLevel.includes('CROWD') || sLevel === 'RED';
-                const isStretchAmber = sLevel.includes('STAND') || sLevel === 'AMBER';
-                const sColor = isStretchRed ? '#DC2626' : isStretchAmber ? '#D97706' : '#16A34A';
-                const sLabel =
-                  st.crowding_label ||
-                  (isStretchRed ? t('crowded') : isStretchAmber ? t('standing_room') : t('seats_available'));
-                const sDist = (st.distanceKm || st.distance_km)
-                  ? `${st.distanceKm || st.distance_km} km`
-                  : 'Direct stretch';
-                const sLoad = st.passenger_count
-                  ? `~${st.passenger_count} riders`
-                  : st.load_ratio !== undefined
-                    ? `Load ${Math.round(st.load_ratio * 100)}%`
-                    : '';
-
-                return (
-                  <div
-                    key={sIdx}
-                    onClick={(e) => handleStretchClick(e, st)}
-                    className="accordion-content"
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      fontSize: '11.5px',
-                      padding: '7px 10px',
-                      backgroundColor: 'var(--bg-card)',
-                      borderRadius: '6px',
-                      border: '1px solid var(--border-line)',
-                      cursor: 'pointer',
-                      transition: 'all 160ms cubic-bezier(0.16, 1, 0.3, 1)'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.borderColor = 'var(--text-muted)';
-                      e.currentTarget.style.backgroundColor = 'var(--bg-subtle)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.borderColor = 'var(--border-line)';
-                      e.currentTarget.style.backgroundColor = 'var(--bg-card)';
-                    }}
-                    title={`Click to focus ${st.from_stop_name} -> ${st.to_stop_name} on map`}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span
-                        style={{
-                          width: '7px',
-                          height: '7px',
-                          borderRadius: '50%',
-                          backgroundColor: sColor,
-                          flexShrink: 0
+              {stopTimeline.length > 0
+                ? stopTimeline.map((st, idx) => {
+                    const isTransfer = st.action === 'transfer';
+                    const isBoard = st.action === 'board';
+                    const isAlight = st.action === 'alight';
+                    const badgeBg = isBoard ? '#16A34A' : isAlight ? '#DC2626' : isTransfer ? '#D97706' : 'var(--bg-card)';
+                    const badgeFg = (isBoard || isAlight || isTransfer) ? '#FFFFFF' : 'var(--text-primary)';
+                    return (
+                      <div
+                        key={idx}
+                        onClick={(e) => {
+                          const matchingStretch = stretches.find(
+                            (s) => s.from_stop_name === st.stopName || s.to_stop_name === st.stopName
+                          );
+                          if (matchingStretch) handleStretchClick(e, matchingStretch);
                         }}
-                      />
-                      <div>
-                        <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
-                          {st.from_stop_name} &rarr; {st.to_stop_name}
-                        </span>
-                        <div className="tabular-nums" style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
-                          {st.route || busBadge} · {sDist} {sLoad ? `· ${sLoad}` : ''}
+                        style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          gap: '8px',
+                          padding: '6px 9px',
+                          borderRadius: '8px',
+                          backgroundColor: 'var(--bg-card)',
+                          border: isTransfer ? '1px solid #D97706' : '1px solid var(--border-line)',
+                          fontSize: '12px'
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                          <span
+                            style={{
+                              width: '20px',
+                              height: '20px',
+                              borderRadius: '50%',
+                              backgroundColor: badgeBg,
+                              color: badgeFg,
+                              border: '1px solid var(--border-line)',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontSize: '10.5px',
+                              fontWeight: 800,
+                              flexShrink: 0
+                            }}
+                          >
+                            {isTransfer ? '⇄' : st.stopNumber}
+                          </span>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+                              {st.stopName}
+                            </div>
+                            <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                              {st.platform} · {st.busRoute}
+                              {isTransfer ? ` (Wait ~${st.waitMin || 4} min)` : ''}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="tabular-nums" style={{ textAlign: 'right', flexShrink: 0, fontWeight: 700, fontSize: '11.5px', color: 'var(--text-primary)' }}>
+                          {st.displayTime ? formatTime(st.displayTime) : ''}
                         </div>
                       </div>
-                    </div>
-
-                    <div style={{ textAlign: 'right' }}>
-                      <span className="tabular-nums" style={{ fontSize: '11px', fontWeight: 600, color: sColor }}>
-                        {sLabel}
+                    );
+                  })
+                : stretches.map((st, sIdx) => (
+                    <div
+                      key={sIdx}
+                      onClick={(e) => handleStretchClick(e, st)}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        fontSize: '11.5px',
+                        padding: '7px 10px',
+                        backgroundColor: 'var(--bg-card)',
+                        borderRadius: '8px',
+                        border: '1px solid var(--border-line)',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+                        {sIdx + 1}. {st.from_stop_name} &rarr; {st.to_stop_name} ({st.route})
+                      </span>
+                      <span style={{ fontWeight: 600, color: st.crowding_color || '#16A34A' }}>
+                        {st.duration_min} min
                       </span>
                     </div>
-                  </div>
-                );
-              })}
+                  ))}
             </div>
           )}
         </div>

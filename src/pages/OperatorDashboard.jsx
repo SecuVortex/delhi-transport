@@ -136,7 +136,7 @@ export function OperatorDashboard({
   return (
     <div className="operator-dashboard-shell" style={{
       minHeight: '100vh',
-      backgroundColor: '#F1F5F9',
+      backgroundColor: 'var(--bg-page)',
       display: 'flex',
       flexDirection: 'column',
       fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"

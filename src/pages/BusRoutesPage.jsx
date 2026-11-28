@@ -248,34 +248,49 @@ export function BusRoutesPage({ onNavigate }) {
               <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-text)', marginBottom: '10px' }}>
                 Stop Sequence ({selectedRoute.stops ? selectedRoute.stops.length : 0} Recorded Stages)
               </div>
-              <div className="route-stops-timeline" style={{ maxHeight: '240px', overflowY: 'auto' }}>
+              <div className="route-stops-timeline" style={{ maxHeight: '300px', overflowY: 'auto' }}>
                 {selectedRoute.stops && selectedRoute.stops.length > 0 ? (
                   selectedRoute.stops.map((stop, idx) => (
                     <div key={stop.name || idx} className="stop-row-item">
                       <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--color-text-secondary)', width: '18px' }}>
-                          {idx + 1}
+                        <span
+                          style={{
+                            width: '22px',
+                            height: '22px',
+                            borderRadius: '50%',
+                            backgroundColor: idx === 0 ? '#16A34A' : idx === selectedRoute.stops.length - 1 ? '#DC2626' : 'var(--bg-subtle)',
+                            color: (idx === 0 || idx === selectedRoute.stops.length - 1) ? '#FFFFFF' : 'var(--text-primary)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            flexShrink: 0
+                          }}
+                        >
+                          {stop.stopNumber || idx + 1}
                         </span>
                         <div>
-                          <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--color-text)' }}>
+                          <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
                             {stop.name}
                           </div>
-                          <div style={{ fontSize: '11px', color: 'var(--color-text-secondary)' }}>
-                            Transfer: {stop.transfer || 'Direct stage'}
+                          <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                            {stop.platform ? `${stop.platform}` : (stop.transfer || 'Bus Stand')}
+                            {stop.landmark ? ` · ${stop.landmark}` : ''}
                           </div>
                         </div>
                       </div>
                       <div style={{ textAlign: 'right' }}>
-                        <div style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--color-primary)' }}>
+                        <div className="tabular-nums" style={{ fontSize: '11.5px', fontWeight: 700, color: '#2563EB' }}>
                           {stop.time}
                         </div>
                         <div
                           style={{
                             fontSize: '10px',
-                            color: stop.accessible ? 'var(--color-success)' : 'var(--color-text-muted)'
+                            color: stop.accessible ? '#16A34A' : 'var(--text-muted)'
                           }}
                         >
-                          {stop.accessible ? 'Accessible' : 'Standard'}
+                          {stop.accessible ? 'Wheelchair Friendly' : 'Standard'}
                         </div>
                       </div>
                     </div>

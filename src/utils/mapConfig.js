@@ -15,20 +15,22 @@ export const ESRI_STREET_TILE_URL =
 export const ESRI_ATTRIBUTION =
   'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom, 2012';
 
-// Crowding Brand Colors
+// Crowding & Leg Brand Colors
 export const CROWDING_COLORS = {
   SEATS_AVAILABLE: '#16A34A', // Green
   STANDING_ROOM: '#D97706',   // Amber
   CROWDED: '#DC2626'          // Red
 };
 
+export const LEG_COLORS = [
+  '#16A34A', // Leg 1: Clear Emerald Green
+  '#2563EB', // Leg 2 (after bus switch): Distinct Royal Blue
+  '#7C3AED'  // Leg 3: Violet
+];
+
 /**
  * Creates a clean, keyless Leaflet tile layer using OpenStreetMap as primary
  * with an interactive basemap toggle to Esri World Street Map and zero watermarks.
- *
- * @param {L.Map} [map] - Optional Leaflet map instance to add the layer to
- * @param {object} [options] - Configuration options
- * @returns {L.TileLayer} The created OSM TileLayer
  */
 export function createTransitTileLayer(map = null, options = {}) {
   const osmLayer = L.tileLayer(OSM_TILE_URL, {
@@ -41,7 +43,6 @@ export function createTransitTileLayer(map = null, options = {}) {
     maxZoom: 19
   });
 
-  // Seamless fallback to Esri World Street Map if OSM encounters network failures
   let hasFallenBack = false;
   osmLayer.on('tileerror', () => {
     if (!hasFallenBack) {
@@ -75,17 +76,6 @@ export function createTransitTileLayer(map = null, options = {}) {
 
 /**
  * Normalizes any coordinate input into a strictly validated [lat, lng] array inside Delhi.
- *
- * Features:
- * - Accepts [lat, lng], [lng, lat], {lat, lng}, or {latitude, longitude}.
- * - Detects and flips swapped coordinates (if first > 60 && second < 40, swaps to [second, first]).
- * - Rejects null, undefined, NaN, or [0, 0].
- * - Falls back to getStopCoordinates(fallbackStopName) from delhiCoordinates.js.
- * - Strictly clamps output to Delhi transit operating boundaries (28.40–28.90 N, 76.80–77.40 E).
- *
- * @param {any} coord - Input coordinate candidate
- * @param {string} [fallbackStopName] - Optional stop name to use for lookup if coord is invalid
- * @returns {[number, number]} Valid [lat, lng] array
  */
 export function normalizeCoord(coord, fallbackStopName = null) {
   let lat = null;
@@ -116,9 +106,6 @@ export function normalizeCoord(coord, fallbackStopName = null) {
     }
   }
 
-  // If coordinate parsed, check for swapped Delhi coordinates
-  // Delhi Latitude is ~28.6 (28.4 - 28.9). Delhi Longitude is ~77.2 (76.8 - 77.4).
-  // If first number is longitude (> 60) and second is latitude (< 40), flip them!
   if (lat !== null && lng !== null) {
     if (lat > 60 && lng < 40) {
       const temp = lat;
@@ -128,18 +115,13 @@ export function normalizeCoord(coord, fallbackStopName = null) {
     return clampToDelhiBounds(lat, lng);
   }
 
-  // Fallback to stop name lookup
   if (fallbackStopName && typeof fallbackStopName === 'string') {
     return getStopCoordinates(fallbackStopName);
   }
 
-  // Final Central Delhi fallback
-  return [28.6250, 77.2150];
+  return [28.6258, 77.2241];
 }
 
-/**
- * Checks if a coordinate is valid and non-zero
- */
 export function isValidCoord(coord) {
   if (!coord) return false;
   if (Array.isArray(coord) && coord.length >= 2) {
@@ -154,13 +136,7 @@ export function isValidCoord(coord) {
 }
 
 /**
- * Creates high-contrast station pin marker (Green "A" for Origin, Red "B" for Destination).
- *
- * @param {[number, number]} latLng - [lat, lng] array
- * @param {string} label - "A" or "B"
- * @param {string} color - Hex color code
- * @param {string} popupContent - HTML string for popup
- * @returns {L.Marker} Leaflet Marker
+ * Creates high-contrast station pin marker (e.g. "1" Start or "B" End).
  */
 export function createStationPinMarker(latLng, label, color, popupContent) {
   const safeCoord = normalizeCoord(latLng);
@@ -170,8 +146,8 @@ export function createStationPinMarker(latLng, label, color, popupContent) {
       <div style="
         background-color: ${color};
         color: #FFFFFF;
-        width: 26px;
-        height: 26px;
+        width: 28px;
+        height: 28px;
         border-radius: 50%;
         display: flex;
         align-items: center;
@@ -179,14 +155,14 @@ export function createStationPinMarker(latLng, label, color, popupContent) {
         font-weight: 800;
         font-size: 13px;
         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.35);
-        border: 2px solid #FFFFFF;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+        border: 2.5px solid #FFFFFF;
       ">
         ${label}
       </div>
     `,
-    iconSize: [26, 26],
-    iconAnchor: [13, 13],
+    iconSize: [28, 28],
+    iconAnchor: [14, 14],
     popupAnchor: [0, -14]
   });
 
@@ -198,50 +174,120 @@ export function createStationPinMarker(latLng, label, color, popupContent) {
 }
 
 /**
- * Creates clickable middle-stop circle marker with tooltips.
- *
- * @param {[number, number]} latLng - [lat, lng] array
- * @param {string} stopName - Stop name
- * @param {string} statusLabel - Crowding status label
- * @param {string} strokeColor - Hex color code
- * @returns {L.CircleMarker} Leaflet CircleMarker
+ * Creates a clear numbered stop badge (1, 2, 3, 4...) or transfer interchange badge ("⇄")
+ * so first-time & elderly riders immediately know stop order, timing, and platform.
  */
-export function createMiddleStopMarker(latLng, stopName, statusLabel, strokeColor) {
+export function createNumberedStopMarker(latLng, {
+  number = 1,
+  stopName = 'Bus Stop',
+  timeText = '',
+  platform = '',
+  busRoute = '',
+  action = 'ride', // 'board' | 'ride' | 'transfer' | 'alight'
+  color = '#16A34A',
+  tooltipExtra = ''
+} = {}) {
   const safeCoord = normalizeCoord(latLng, stopName);
-  const marker = L.circleMarker(safeCoord, {
-    radius: 5.5,
-    color: strokeColor,
-    fillColor: '#FFFFFF',
-    fillOpacity: 1,
-    weight: 2.5
+  const isBoard = action === 'board';
+  const isAlight = action === 'alight';
+  const isTransfer = action === 'transfer';
+
+  const bg = isBoard ? '#16A34A' : isAlight ? '#DC2626' : isTransfer ? '#D97706' : '#FFFFFF';
+  const fg = (isBoard || isAlight || isTransfer) ? '#FFFFFF' : '#111827';
+  const borderCol = (isBoard || isAlight || isTransfer) ? '#FFFFFF' : color;
+  const size = (isBoard || isAlight || isTransfer) ? 28 : 22;
+  const badgeLabel = isTransfer ? '⇄' : String(number);
+
+  const actionTitle = isBoard
+    ? 'START HERE (Board Bus)'
+    : isAlight
+      ? 'FINAL STOP (Get Off Here)'
+      : isTransfer
+        ? 'SWITCH BUS HERE'
+        : `STOP #${number}`;
+
+  const icon = L.divIcon({
+    className: 'custom-numbered-stop-pin',
+    html: `
+      <div style="
+        background-color: ${bg};
+        color: ${fg};
+        width: ${size}px;
+        height: ${size}px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: ${isTransfer ? '14px' : (size > 24 ? '13px' : '11px')};
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+        border: 2.5px solid ${borderCol};
+      ">
+        ${badgeLabel}
+      </div>
+    `,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+    popupAnchor: [0, -14]
   });
 
-  marker.bindTooltip(`
-    <div style="font-size: 11.5px; font-weight: 600; font-family: sans-serif;">
-      <div>${stopName}</div>
-      <div style="color: ${strokeColor}; font-size: 10.5px;">${statusLabel}</div>
-    </div>
-  `, { permanent: false, direction: 'top' });
+  const marker = L.marker(safeCoord, {
+    icon,
+    zIndexOffset: isBoard || isAlight || isTransfer ? 1100 : 800
+  });
 
-  marker.bindPopup(`
-    <div style="font-size: 12px; font-weight: 600; font-family: sans-serif;">
-      <strong>Stop:</strong> ${stopName}<br/>
-      <span style="color: ${strokeColor};">${statusLabel}</span>
+  const tooltipHtml = `
+    <div style="font-size: 11.5px; font-weight: 600; font-family: sans-serif; line-height: 1.35;">
+      <div style="color: ${isTransfer ? '#D97706' : isAlight ? '#DC2626' : '#16A34A'}; font-size: 10px; font-weight: 800;">
+        ${actionTitle}${timeText ? ` · ${timeText}` : ''}
+      </div>
+      <div>${number}. ${stopName}</div>
+      ${tooltipExtra ? `<div style="font-size: 10px; color: #64748B;">${tooltipExtra}</div>` : ''}
     </div>
-  `);
+  `;
 
+  marker.bindTooltip(tooltipHtml, {
+    permanent: isTransfer,
+    direction: 'top',
+    offset: [0, -10]
+  });
+
+  const popupHtml = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 12.5px; line-height: 1.45; min-width: 205px;">
+      <div style="font-size: 10px; font-weight: 800; letter-spacing: 0.05em; color: ${isTransfer ? '#D97706' : isAlight ? '#DC2626' : '#16A34A'}; margin-bottom: 2px;">
+        ${actionTitle}
+      </div>
+      <div style="font-weight: 700; font-size: 13.5px; color: #0F172A; margin-bottom: 6px;">
+        Stop ${number}: ${stopName}
+      </div>
+      ${busRoute ? `<div style="margin-bottom: 3px;"><strong>Bus:</strong> ${busRoute}</div>` : ''}
+      ${timeText ? `<div style="margin-bottom: 3px;"><strong>Time:</strong> ${timeText}</div>` : ''}
+      ${platform ? `<div style="margin-bottom: 3px;"><strong>Stand / Platform:</strong> ${platform}</div>` : ''}
+      ${tooltipExtra ? `<div style="margin-top: 4px; padding-top: 4px; border-top: 1px dashed #CBD5E1; color: #475569; font-size: 11.5px;">${tooltipExtra}</div>` : ''}
+    </div>
+  `;
+
+  marker.bindPopup(popupHtml);
   return marker;
 }
 
 /**
- * Creates a pair of casing + colored polylines for crisp map rendering.
- *
- * @param {Array<[number, number]>} coords - Ordered [lat, lng] array
- * @param {string} strokeColor - Hex color for polyline
- * @param {number} [weight=5] - Weight of the colored polyline
- * @returns {{ casingPoly: L.Polyline, routePoly: L.Polyline }}
+ * Legacy helper kept for compatibility
  */
-export function createLayeredPolyline(coords, strokeColor, weight = 5) {
+export function createMiddleStopMarker(latLng, stopName, statusLabel, strokeColor) {
+  return createNumberedStopMarker(latLng, {
+    number: '•',
+    stopName,
+    tooltipExtra: statusLabel,
+    color: strokeColor
+  });
+}
+
+/**
+ * Creates a pair of casing + colored polylines for crisp map rendering.
+ */
+export function createLayeredPolyline(coords, strokeColor, weight = 5, dashArray = null) {
   const safeCoords = coords.map((c) => normalizeCoord(c));
 
   const casingPoly = L.polyline(safeCoords, {
@@ -249,7 +295,8 @@ export function createLayeredPolyline(coords, strokeColor, weight = 5) {
     weight: weight + 3,
     opacity: 0.95,
     lineCap: 'round',
-    lineJoin: 'round'
+    lineJoin: 'round',
+    dashArray: dashArray || undefined
   });
 
   const routePoly = L.polyline(safeCoords, {
@@ -257,24 +304,16 @@ export function createLayeredPolyline(coords, strokeColor, weight = 5) {
     weight,
     opacity: 1.0,
     lineCap: 'round',
-    lineJoin: 'round'
+    lineJoin: 'round',
+    dashArray: dashArray || undefined
   });
 
   return { casingPoly, routePoly };
 }
 
-/**
- * Attaches a ResizeObserver to a container DOM element to call map.invalidateSize().
- * Includes fallback setTimeout triggers and returns a cleanup function.
- *
- * @param {L.Map} map - Leaflet Map instance
- * @param {HTMLElement} container - DOM container element
- * @returns {() => void} Cleanup function to disconnect observer
- */
 export function setupMapResizeObserver(map, container) {
   if (!map || !container) return () => {};
 
-  // Initial invalidations
   const t1 = setTimeout(() => {
     try { map.invalidateSize(); } catch {}
   }, 100);
@@ -285,26 +324,20 @@ export function setupMapResizeObserver(map, container) {
   let resizeObserver = null;
   if (typeof window !== 'undefined' && 'ResizeObserver' in window) {
     resizeObserver = new ResizeObserver(() => {
-      try {
-        map.invalidateSize();
-      } catch {}
+      try { map.invalidateSize(); } catch {}
     });
     resizeObserver.observe(container);
   }
 
   const handleWindowResize = () => {
-    try {
-      map.invalidateSize();
-    } catch {}
+    try { map.invalidateSize(); } catch {}
   };
   window.addEventListener('resize', handleWindowResize);
 
   return () => {
     clearTimeout(t1);
     clearTimeout(t2);
-    if (resizeObserver) {
-      resizeObserver.disconnect();
-    }
+    if (resizeObserver) resizeObserver.disconnect();
     window.removeEventListener('resize', handleWindowResize);
   };
 }

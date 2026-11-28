@@ -16,6 +16,10 @@ export function SettingsPage({ onShowToast }) {
     setLanguage,
     timeFormat,
     setTimeFormat,
+    textScale,
+    setTextScale,
+    highContrast,
+    setHighContrast,
     notifications,
     updateNotification,
     resetSettings,
@@ -144,9 +148,79 @@ export function SettingsPage({ onShowToast }) {
                 })}
               </div>
             </div>
+
+            {/* Text Size (A- / A / A+) */}
+            <div className="settings-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--border-line)', flexWrap: 'wrap', gap: '10px' }}>
+              <div className="settings-text" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <span className="settings-title" style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)' }}>
+                  {t('text_size_label')}
+                </span>
+                <span className="settings-desc" style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                  Make text larger for easier reading on desktop and phone.
+                </span>
+              </div>
+              <div
+                style={{
+                  display: 'inline-flex',
+                  backgroundColor: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-line)',
+                  borderRadius: 'var(--btn-radius, 8px)',
+                  padding: '3px',
+                  gap: '3px'
+                }}
+              >
+                {[
+                  { id: 'normal', label: 'Normal (A)' },
+                  { id: 'large', label: 'Large (A+)' },
+                  { id: 'xlarge', label: 'Extra Large (A++)' }
+                ].map((opt) => {
+                  const isSelected = textScale === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      className="segmented-btn"
+                      onClick={() => setTextScale(opt.id)}
+                      style={{
+                        padding: '6px 12px',
+                        borderRadius: '6px',
+                        border: 'none',
+                        backgroundColor: isSelected ? 'var(--btn-bg)' : 'transparent',
+                        color: isSelected ? 'var(--btn-text)' : 'var(--text-muted)',
+                        fontSize: '12px',
+                        fontWeight: isSelected ? 700 : 500,
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* High Contrast Mode */}
+            <div className="settings-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--border-line)' }}>
+              <div className="settings-text" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <span className="settings-title" style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)' }}>
+                  {t('high_contrast_label')}
+                </span>
+                <span className="settings-desc" style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                  {t('high_contrast_desc')}
+                </span>
+              </div>
+              <label className="toggle-switch">
+                <input
+                  type="checkbox"
+                  checked={highContrast}
+                  onChange={(e) => setHighContrast(e.target.checked)}
+                />
+                <span className="toggle-slider" />
+              </label>
+            </div>
           </div>
 
-          {/* 2. Language Switcher: English / हिन्दी */}
+          {/* 2. Language Switcher: English / हिन्दी / اردو */}
           <div className="settings-section">
             <div className="ui-card-title" style={{ fontSize: '14px', fontWeight: 700, marginBottom: '4px', color: 'var(--text-primary)' }}>
               {t('language_section')}
@@ -173,7 +247,8 @@ export function SettingsPage({ onShowToast }) {
               >
                 {[
                   { id: 'en', label: 'English (EN)' },
-                  { id: 'hi', label: 'हिन्दी (Hindi)' }
+                  { id: 'hi', label: 'हिन्दी (Hindi)' },
+                  { id: 'ur', label: 'اردو (Urdu)' }
                 ].map((opt) => {
                   const isSelected = language === opt.id;
                   return (

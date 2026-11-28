@@ -1,16 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { useSettings } from '../../context/SettingsContext.jsx';
 import { GlobalSearchModal } from '../common/GlobalSearchModal.jsx';
+import { CitizenServicesModal } from '../common/CitizenServicesModal.jsx';
 import { RunningBusLogo } from '../common/RunningBusLogo.jsx';
 
 /**
- * Ultra-Clean Minimal Top Navigation Bar
- * Left:  Mobile Menu Toggle (mobile) + RunningBusLogo + MetroTransit Title
- * Right: ONLY 3 Controls:
- *   1. Search Toggle (🔍 /)
- *   2. Light / Dark Theme Toggle (☀️ / 🌙)
- *   3. English / Hindi Language Pill (EN | हिं)
- * (Role switching is cleanly accessible inside the Sidebar)
+ * Clean, Citizen-Accessible Top Navigation Bar
+ * Includes Government Portal Accessibility & Citizen Controls:
+ * - Search Toggle (/)
+ * - Text Size Zoom (A- / A+) for seniors
+ * - Helplines & Fares modal button
+ * - Light / Dark Theme Toggle
+ * - Tri-lingual Language Switcher (EN | हिं | اردو)
  */
 export function Header({
   onOpenMobile,
@@ -18,10 +19,18 @@ export function Header({
   onSelectStop,
   onSelectRoute
 }) {
-  const { resolvedTheme, toggleTheme, language, setLanguage } = useSettings();
+  const {
+    resolvedTheme,
+    toggleTheme,
+    language,
+    setLanguage,
+    textScale,
+    stepTextScale,
+    t
+  } = useSettings();
   const [isSearchModalOpen, setIsSearchModalOpen] = useState(false);
+  const [isHelplineOpen, setIsHelplineOpen] = useState(false);
 
-  // Keyboard shortcut '/' or 'Ctrl+K' / 'Cmd+K' to open global search
   useEffect(() => {
     const handleKeyDown = (e) => {
       const tag = document.activeElement?.tagName;
@@ -65,7 +74,7 @@ export function Header({
         justifyContent: 'space-between',
         width: '100%',
         height: 'var(--header-height, 64px)',
-        padding: '0 20px',
+        padding: '0 16px',
         backgroundColor: 'var(--bg-card)',
         borderBottom: '1px solid var(--border-line)',
         position: 'sticky',
@@ -73,7 +82,7 @@ export function Header({
         zIndex: 'var(--z-header, 30)'
       }}
     >
-      {/* Left: Mobile Menu Toggle + RunningBusLogo + MetroTransit Title */}
+      {/* Left: Mobile Menu Toggle + Brand */}
       <div
         className="header-left"
         style={{
@@ -112,36 +121,114 @@ export function Header({
         </div>
       </div>
 
-      {/* Right: Exactly 3 Essential Controls (Search, Theme, Language) */}
+      {/* Right: Citizen Accessibility, Helplines, Search, Theme, EN/HI/UR */}
       <div
         className="header-right"
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: '8px',
+          gap: '6px',
           flexShrink: 0
         }}
       >
-        {/* 1. Global Search Toggle (🔍 /) */}
+        {/* Text Size Controls (A- / A+) for Senior Citizens */}
+        <div
+          className="header-a11y-zoom"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            backgroundColor: 'var(--bg-subtle)',
+            border: '1px solid var(--border-line)',
+            borderRadius: '8px',
+            height: '32px',
+            padding: '0 4px',
+            gap: '2px'
+          }}
+          title={t('text_size_label') || 'Text Size'}
+        >
+          <button
+            type="button"
+            onClick={() => stepTextScale(-1)}
+            disabled={textScale === 'normal'}
+            aria-label="Decrease text size"
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: textScale === 'normal' ? 'var(--text-muted)' : 'var(--text-primary)',
+              fontSize: '11px',
+              fontWeight: 700,
+              padding: '2px 5px',
+              cursor: textScale === 'normal' ? 'default' : 'pointer'
+            }}
+          >
+            A-
+          </button>
+          <button
+            type="button"
+            onClick={() => stepTextScale(1)}
+            disabled={textScale === 'xlarge'}
+            aria-label="Increase text size"
+            style={{
+              background: 'transparent',
+              border: 'none',
+              color: textScale === 'xlarge' ? 'var(--text-muted)' : 'var(--text-primary)',
+              fontSize: '12.5px',
+              fontWeight: 800,
+              padding: '2px 5px',
+              cursor: textScale === 'xlarge' ? 'default' : 'pointer'
+            }}
+          >
+            A+
+          </button>
+        </div>
+
+        {/* Citizen Helplines & Fares Button */}
+        <button
+          type="button"
+          className="helpline-toggle-btn"
+          onClick={() => setIsHelplineOpen(true)}
+          title={t('helpline_btn')}
+          aria-label={t('helpline_btn')}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '5px',
+            backgroundColor: 'var(--bg-subtle)',
+            border: '1px solid var(--border-line)',
+            color: 'var(--text-primary)',
+            padding: '4px 10px',
+            borderRadius: '8px',
+            fontSize: '11.5px',
+            fontWeight: 600,
+            cursor: 'pointer',
+            height: '32px'
+          }}
+        >
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#16A34A" strokeWidth="2.2">
+            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+          </svg>
+          <span className="search-btn-label">{t('helpline_btn')}</span>
+        </button>
+
+        {/* Global Search Toggle */}
         <button
           type="button"
           className="search-toggle-btn"
           onClick={() => setIsSearchModalOpen(true)}
-          title="Search Delhi transit stops, routes & hubs (Press / or ⌘K)"
+          title="Search Delhi transit stops & routes (/)"
           aria-label="Open Global Search"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '6px',
+            gap: '5px',
             backgroundColor: 'var(--bg-subtle)',
             border: '1px solid var(--border-line)',
             color: 'var(--text-muted)',
-            padding: '4px 10px',
+            padding: '4px 9px',
             borderRadius: 'var(--btn-radius, 8px)',
             fontSize: '12px',
             cursor: 'pointer',
-            height: '32px',
-            transition: 'all 160ms ease'
+            height: '32px'
           }}
         >
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2">
@@ -151,23 +238,9 @@ export function Header({
           <span style={{ color: 'var(--text-primary)', fontWeight: 500 }} className="search-btn-label">
             Search
           </span>
-          <span
-            className="search-btn-slash"
-            style={{
-              fontSize: '10px',
-              fontFamily: 'monospace',
-              color: 'var(--text-muted)',
-              border: '1px solid var(--border-line)',
-              borderRadius: '4px',
-              padding: '1px 4px',
-              marginLeft: '2px'
-            }}
-          >
-            /
-          </span>
         </button>
 
-        {/* 2. Light / Dark Mode Toggle (☀️ / 🌙) */}
+        {/* Light / Dark Mode Toggle */}
         <button
           type="button"
           className="theme-toggle-btn"
@@ -184,8 +257,7 @@ export function Header({
             backgroundColor: 'var(--bg-subtle)',
             border: '1px solid var(--border-line)',
             color: 'var(--text-primary)',
-            cursor: 'pointer',
-            transition: 'all 160ms ease'
+            cursor: 'pointer'
           }}
         >
           {resolvedTheme === 'dark' ? (
@@ -207,44 +279,63 @@ export function Header({
           )}
         </button>
 
-        {/* 3. English / Hindi Language Toggle (EN | हिं) */}
-        <button
-          type="button"
-          className="lang-pill-btn"
-          onClick={() => setLanguage(language === 'en' ? 'hi' : 'en')}
-          title="Switch Language / भाषा बदलें (English | हिन्दी)"
-          aria-label="Toggle interface language"
+        {/* 3-Language Switcher (EN | हिं | اردو) */}
+        <div
+          className="lang-pill-group"
+          role="group"
+          aria-label="Language switcher (English, Hindi, Urdu)"
           style={{
             display: 'inline-flex',
             alignItems: 'center',
-            gap: '4px',
+            gap: '2px',
             backgroundColor: 'var(--bg-subtle)',
             border: '1px solid var(--border-line)',
             borderRadius: '999px',
-            padding: '4px 10px',
-            fontSize: '11.5px',
-            fontWeight: 600,
-            cursor: 'pointer',
-            height: '32px',
-            transition: 'all 160ms ease'
+            padding: '2px 4px',
+            height: '32px'
           }}
         >
-          <span style={{ color: language === 'en' ? 'var(--text-primary)' : 'var(--text-muted)', fontWeight: language === 'en' ? 700 : 500 }}>
-            EN
-          </span>
-          <span style={{ opacity: 0.35, color: 'var(--text-muted)' }}>|</span>
-          <span style={{ color: language === 'hi' ? 'var(--text-primary)' : 'var(--text-muted)', fontWeight: language === 'hi' ? 700 : 500 }}>
-            हिं
-          </span>
-        </button>
+          {[
+            { id: 'en', label: 'EN' },
+            { id: 'hi', label: 'हिं' },
+            { id: 'ur', label: 'اردو' }
+          ].map((item) => {
+            const active = language === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setLanguage(item.id)}
+                style={{
+                  border: 'none',
+                  borderRadius: '999px',
+                  padding: '3px 7px',
+                  fontSize: '11px',
+                  fontWeight: active ? 700 : 500,
+                  backgroundColor: active ? 'var(--btn-bg)' : 'transparent',
+                  color: active ? 'var(--btn-text)' : 'var(--text-muted)',
+                  cursor: 'pointer'
+                }}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Global Instant Search Modal */}
+      {/* Global Search Modal */}
       <GlobalSearchModal
         isOpen={isSearchModalOpen}
         onClose={() => setIsSearchModalOpen(false)}
         onSelectStop={handleStopSelected}
         onSelectRoute={handleRouteSelected}
+      />
+
+      {/* Government Portal Helplines, Fares & Quick Guide Modal */}
+      <CitizenServicesModal
+        isOpen={isHelplineOpen}
+        onClose={() => setIsHelplineOpen(false)}
       />
     </header>
   );

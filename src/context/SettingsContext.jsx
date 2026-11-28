@@ -6,12 +6,14 @@ const STORAGE_KEY = 'metrotransit_platform_settings';
 
 const DEFAULT_SETTINGS = {
   theme: 'light', // 'light' | 'dark' | 'system'
-  language: 'en', // 'en' | 'hi'
+  language: 'en', // 'en' | 'hi' | 'ur'
   timeFormat: '12h', // '12h' | '24h'
+  textScale: 'normal', // 'normal' | 'large' | 'xlarge'
+  highContrast: false,
   notifications: {
     crowdingSurgeAlerts: true,
     departureReminders: true,
-    alertThreshold: '85' // '65' or '85'
+    alertThreshold: '85'
   }
 };
 
@@ -40,7 +42,7 @@ export function SettingsProvider({ children }) {
 
   const [resolvedTheme, setResolvedTheme] = useState('light');
 
-  // Synchronize theme with DOM (document.documentElement.classList.toggle('dark'))
+  // Synchronize theme with DOM
   useEffect(() => {
     const applyTheme = () => {
       let active = settings.theme;
@@ -70,21 +72,38 @@ export function SettingsProvider({ children }) {
     }
   }, [settings.theme]);
 
-  // Persist settings to localStorage on change
+  // Synchronize Language, RTL direction for Urdu, Text Scale (A-/A/A+), and High Contrast
+  useEffect(() => {
+    const lang = settings.language || 'en';
+    document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ur' ? 'rtl' : 'ltr';
+
+    document.documentElement.classList.remove('text-scale-normal', 'text-scale-large', 'text-scale-xlarge');
+    const scale = settings.textScale || 'normal';
+    document.documentElement.classList.add(`text-scale-${scale}`);
+    document.documentElement.style.fontSize =
+      scale === 'xlarge' ? '18px' : scale === 'large' ? '16px' : '14px';
+
+    if (settings.highContrast) {
+      document.documentElement.classList.add('high-contrast');
+    } else {
+      document.documentElement.classList.remove('high-contrast');
+    }
+  }, [settings.language, settings.textScale, settings.highContrast]);
+
+  // Persist settings to localStorage
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
     } catch {
-      // ignore quota errors
+      // ignore
     }
   }, [settings]);
 
-  // Translation helper
   const t = useCallback((key) => {
     return getTranslation(key, settings.language);
   }, [settings.language]);
 
-  // Time formatter using current timeFormat setting
   const formatTime = useCallback((timeInput, includeSuffix = true) => {
     return formatTimeUtil(timeInput, settings.timeFormat, includeSuffix);
   }, [settings.timeFormat]);
@@ -93,7 +112,6 @@ export function SettingsProvider({ children }) {
     return addMinutesUtil(timeInput, minutes, settings.timeFormat);
   }, [settings.timeFormat]);
 
-  // Setters
   const setTheme = useCallback((theme) => {
     setSettings((prev) => ({ ...prev, theme }));
   }, []);
@@ -113,6 +131,23 @@ export function SettingsProvider({ children }) {
     setSettings((prev) => ({ ...prev, timeFormat }));
   }, []);
 
+  const setTextScale = useCallback((textScale) => {
+    setSettings((prev) => ({ ...prev, textScale }));
+  }, []);
+
+  const stepTextScale = useCallback((direction) => {
+    const order = ['normal', 'large', 'xlarge'];
+    setSettings((prev) => {
+      const idx = order.indexOf(prev.textScale || 'normal');
+      const nextIdx = Math.max(0, Math.min(order.length - 1, idx + direction));
+      return { ...prev, textScale: order[nextIdx] };
+    });
+  }, []);
+
+  const setHighContrast = useCallback((highContrast) => {
+    setSettings((prev) => ({ ...prev, highContrast: Boolean(highContrast) }));
+  }, []);
+
   const updateNotification = useCallback((key, value) => {
     setSettings((prev) => ({
       ...prev,
@@ -127,18 +162,17 @@ export function SettingsProvider({ children }) {
     setSettings(DEFAULT_SETTINGS);
   }, []);
 
-  // Test Notification trigger
   const triggerTestNotification = useCallback(async (onToast = null) => {
     const alertMsg = settings.language === 'hi'
-      ? 'परीक्षण अलर्ट: रूट 740UP (आनंद विहार → मंडी हाउस) पर 85% से अधिक भीड़भाड़ देखी गई।'
-      : 'Test Alert: Route 740UP (Anand Vihar to Mandi House) exceeds 85% passenger load.';
+      ? 'परीक्षण अलर्ट: रूट 740UP (आनंद विहार -> मंडी हाउस) पर 85% से अधिक भीड़भाड़ देखी गई।'
+      : settings.language === 'ur'
+        ? 'ٹیسٹ الرٹ: روٹ 740UP (آنند وہار تا منڈی ہاؤس) پر 85% سے زیادہ رش ہے۔'
+        : 'Test Alert: Route 740UP (Anand Vihar to Mandi House) exceeds 85% passenger load.';
 
-    // 1. Always show in-app accessible toast immediately
     if (onToast) {
       onToast(alertMsg);
     }
 
-    // 2. Try Native Browser Notification API if permitted (non-blocking)
     if (typeof window !== 'undefined' && 'Notification' in window) {
       try {
         if (Notification.permission === 'granted') {
@@ -156,9 +190,7 @@ export function SettingsProvider({ children }) {
             }
           }).catch(() => {});
         }
-      } catch {
-        // ignore
-      }
+      } catch {}
     }
   }, [settings.language]);
 
@@ -168,6 +200,8 @@ export function SettingsProvider({ children }) {
     resolvedTheme,
     language: settings.language,
     timeFormat: settings.timeFormat,
+    textScale: settings.textScale || 'normal',
+    highContrast: Boolean(settings.highContrast),
     notifications: settings.notifications,
     t,
     formatTime,
@@ -176,6 +210,9 @@ export function SettingsProvider({ children }) {
     toggleTheme,
     setLanguage,
     setTimeFormat,
+    setTextScale,
+    stepTextScale,
+    setHighContrast,
     updateNotification,
     resetSettings,
     triggerTestNotification
@@ -191,13 +228,14 @@ export function SettingsProvider({ children }) {
 export function useSettings() {
   const ctx = useContext(SettingsContext);
   if (!ctx) {
-    // Graceful fallback if used outside provider
     return {
       settings: DEFAULT_SETTINGS,
       theme: 'light',
       resolvedTheme: 'light',
       language: 'en',
       timeFormat: '12h',
+      textScale: 'normal',
+      highContrast: false,
       notifications: DEFAULT_SETTINGS.notifications,
       t: (k) => k,
       formatTime: (t) => t,
@@ -206,6 +244,9 @@ export function useSettings() {
       toggleTheme: () => {},
       setLanguage: () => {},
       setTimeFormat: () => {},
+      setTextScale: () => {},
+      stepTextScale: () => {},
+      setHighContrast: () => {},
       updateNotification: () => {},
       resetSettings: () => {},
       triggerTestNotification: () => {}

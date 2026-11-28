@@ -451,7 +451,9 @@ button.btn-secondary:hover {
 }
 
 .leaflet-tile {
-  outline: 1px solid transparent !important;
+  outline: none !important;
+  width: 256.8px !important;
+  height: 256.8px !important;
   -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
 }
@@ -892,6 +894,34 @@ html[data-theme='dark'] .wimt-journey-container .wimt-schedule-control:focus-vis
   .wimt-journey-container + .planner-layout {
     margin-top: -6px;
   }
+  .helpline-toggle-btn .search-btn-label {
+    display: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .header-a11y-zoom {
+    display: none !important;
+  }
+}
+
+/* RTL (Urdu) safety: keep maps and tabular timestamps/coordinates LTR */
+html[dir='rtl'] .leaflet-container,
+html[dir='rtl'] .tabular-nums {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* High Contrast Accessibility Mode */
+html.high-contrast {
+  --border-line: #111827;
+  --text-muted: #1f2937;
+}
+
+html.high-contrast.dark {
+  --border-line: #facc15;
+  --text-primary: #ffffff;
+  --text-muted: #e4e4e7;
 }
 
 /* Live Map Responsive Grid Layout */

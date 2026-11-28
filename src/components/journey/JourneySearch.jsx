@@ -365,9 +365,9 @@ export function JourneySearch({
                     setShowOriginDrop(true);
                   }}
                   onFocus={() => setShowOriginDrop(true)}
-                  placeholder="From Stop (Origin, e.g. Anand Vihar, CP)"
+                  placeholder={t('from_placeholder') || 'From Stop (e.g. Anand Vihar, CP)'}
                   autoComplete="off"
-                  aria-label="Origin bus stop"
+                  aria-label={t('origin') || 'Origin bus stop'}
                   style={{
                     border: 'none',
                     outline: 'none',
@@ -490,9 +490,9 @@ export function JourneySearch({
                     setShowDestDrop(true);
                   }}
                   onFocus={() => setShowDestDrop(true)}
-                  placeholder="To Stop (Destination, e.g. Mandi House, KG)"
+                  placeholder={t('to_placeholder') || 'To Stop (e.g. Mandi House, AIIMS)'}
                   autoComplete="off"
-                  aria-label="Destination bus stop"
+                  aria-label={t('destination') || 'Destination bus stop'}
                   style={{
                     border: 'none',
                     outline: 'none',
@@ -586,8 +586,8 @@ export function JourneySearch({
                   cursor: 'pointer'
                 }}
               >
-                <option value="weekday">{t('language_label') === 'डिस्प्ले भाषा' ? 'सप्ताह का दिन (Weekday)' : 'Weekday Schedule'}</option>
-                <option value="weekend">{t('language_label') === 'डिस्प्ले भाषा' ? 'सप्ताहांत (Weekend)' : 'Weekend Schedule'}</option>
+                <option value="weekday">{t('weekday_schedule') || 'Weekday Schedule'}</option>
+                <option value="weekend">{t('weekend_schedule') || 'Weekend Schedule'}</option>
               </select>
             </div>
 
@@ -691,7 +691,7 @@ export function JourneySearch({
             setShowRouteDrop(true);
           }}
           onFocus={() => setShowRouteDrop(true)}
-          placeholder="Bus No. / Route Name (e.g. 740UP, 433UP, 975DOWN, 0114)..."
+          placeholder={t('route_lookup_placeholder') || 'Bus No. / Route Name (e.g. 740UP, 433UP, 975DOWN)...'}
           style={{
             flex: 1,
             border: 'none',
@@ -743,7 +743,7 @@ export function JourneySearch({
             flexShrink: 0
           }}
         >
-          Check Route
+          {t('check_route') || 'Check Route'}
         </button>
 
         {/* Route Autocomplete Suggestions */}
@@ -826,7 +826,7 @@ export function JourneySearch({
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <span className="meta-label" style={{ color: 'var(--text-muted)' }}>
-              SORT:
+              {t('sort_label') || 'SORT:'}
             </span>
             <div
               style={{

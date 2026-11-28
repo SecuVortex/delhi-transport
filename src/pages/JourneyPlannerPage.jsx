@@ -6,13 +6,14 @@ import { RouteList } from '../components/journey/RouteList.jsx';
 import { RouteDetails } from '../components/journey/RouteDetails.jsx';
 import { CommuterMap } from '../components/commuter/CommuterMap.jsx';
 import { useJourneyPlanner } from '../hooks/useJourneyPlanner.js';
+import { useSettings } from '../context/SettingsContext.jsx';
 
 /**
  * Journey Planner Page Component
- * Two-panel layout: route options and itinerary on the left, interactive Delhi Leaflet map on the right,
- * with live crowding indicators.
+ * Two-panel layout: route options and stop-by-stop guide on the left, numbered Leaflet map on the right.
  */
 export function JourneyPlannerPage({ initialStop, onClearInitialStop }) {
+  const { t } = useSettings();
   const {
     origin,
     setOrigin,
@@ -61,8 +62,8 @@ export function JourneyPlannerPage({ initialStop, onClearInitialStop }) {
 
   return (
     <PageLayout
-      title="Journey Planner"
-      subtitle="Crowdedness-aware transit routing across Delhi bus corridors powered by October 2026 ticketing data."
+      title={t('journey_planner_title')}
+      subtitle={t('journey_planner_subtitle')}
       actions={
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
           <Button

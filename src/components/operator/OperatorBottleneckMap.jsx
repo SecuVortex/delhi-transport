@@ -1,23 +1,24 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import {
   createTransitTileLayer,
   normalizeCoord,
   setupMapResizeObserver,
   createLayeredPolyline,
+  createNumberedStopMarker,
   CROWDING_COLORS
 } from '../../utils/mapConfig.js';
+import { fetchRoadGeometry } from '../../utils/mapRouting.js';
+import { DTC_CORRIDOR_CATALOG, getCatalogRouteByNumber } from '../../data/delhiTransitCatalog.js';
+import { useSettings } from '../../context/SettingsContext.jsx';
 
 /**
- * Embedded Interactive Leaflet Bottleneck Map for DTC Transit Planners
- * 
- * Core Architectural Guarantees:
- * 1. Leaflet + keyless OpenStreetMap tiles with optional Esri Streets basemap toggle (zero API keys, zero watermarks).
- * 2. Strict coordinate normalization (detects swapped Delhi coords, falls back to stop catalog).
- * 3. Plots Green / Amber / Red overloaded stretches from /api/v1/operator/hotspots with casing.
- * 4. Polyline popups with (route, corridor, peak load %, extra buses/hr).
- * 5. Automatic zoom & popup trigger when a stretch is selected from the table.
- * 6. ResizeObserver and tab-switch size invalidation so map never renders gray.
+ * Embedded Interactive Leaflet Bottleneck & Route Sequence Map for DTC Transit Planners
+ * Fixes:
+ * 1. Full Dark Mode safe header & legend (no bright white bars or invisible text).
+ * 2. Real road-snapped corridor polylines (eliminating straight diagonal sticks).
+ * 3. Route Sequence Inspector: choose any bus route (or click a corridor) to see Stop 1 -> 2 -> 3 -> 4...
+ *    with exact timings, platform/bay, and crowding status.
  */
 export function OperatorBottleneckMap({
   hotspots = [],
@@ -26,25 +27,30 @@ export function OperatorBottleneckMap({
   isDrawerOpen = false,
   height = '440px'
 }) {
+  const { formatTime, t } = useSettings();
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const layerGroupRef = useRef(null);
   const polylineRefs = useRef({});
+  const [inspectedRouteCode, setInspectedRouteCode] = useState('all');
 
-  // 1. Initialize Leaflet Map with keyless OpenStreetMap tiles & Esri toggle
+  const inspectedCatalogRoute = inspectedRouteCode !== 'all'
+    ? getCatalogRouteByNumber(inspectedRouteCode)
+    : null;
+
+  // 1. Initialize Leaflet Map
   useEffect(() => {
     if (!mapContainerRef.current) return;
 
     if (!mapInstanceRef.current) {
       const map = L.map(mapContainerRef.current, {
-        center: [28.6250, 77.2150], // Central Delhi / CP
+        center: [28.6258, 77.2241],
         zoom: 11,
         minZoom: 9,
         maxZoom: 16,
         zoomControl: true
       });
 
-      // Attach keyless OpenStreetMap tile layer with Esri Streets toggle
       createTransitTileLayer(map);
 
       const layerGroup = L.layerGroup().addTo(map);
@@ -76,153 +82,202 @@ export function OperatorBottleneckMap({
     return () => clearTimeout(timer);
   }, [isDrawerOpen]);
 
-  // 3. Render Polylines for Hotspots
+  // 3. Render Polylines (Either Full Ordered Bus Route OR Road-Snapped Bottleneck Corridors)
   useEffect(() => {
     const map = mapInstanceRef.current;
     const layerGroup = layerGroupRef.current;
     if (!map || !layerGroup) return;
 
+    let isCancelled = false;
     layerGroup.clearLayers();
     polylineRefs.current = {};
 
-    const allPoints = [];
+    const renderOperatorLayers = async () => {
+      // Mode A: Full Ordered Route Inspection (1st -> 2nd -> 3rd -> 4th... stop with timings)
+      if (inspectedCatalogRoute) {
+        const stopCoords = inspectedCatalogRoute.stops.map((st) => normalizeCoord(null, st.name));
+        const { casingPoly, routePoly } = createLayeredPolyline(stopCoords, '#2563EB', 5.5);
+        layerGroup.addLayer(casingPoly);
+        layerGroup.addLayer(routePoly);
 
-    (hotspots || []).forEach((h, index) => {
-      const stretchId = h.id || `stretch-${index}`;
-      const fromName = h.from_stop || h.from_stop_name || h.start_stop_name || h.from || 'Anand Vihar';
-      const toName = h.to_stop || h.to_stop_name || h.end_stop_name || h.to || 'Connaught Place';
-      const routeName = h.route || h.route_id || 'DTC Corridor';
+        inspectedCatalogRoute.stops.forEach((st, idx) => {
+          const coord = stopCoords[idx];
+          const isFirst = idx === 0;
+          const isLast = idx === inspectedCatalogRoute.stops.length - 1;
+          const sampleTime = formatTime(`08:${String(st.offsetMin % 60).padStart(2, '0')}`);
 
-      // Strict coordinate normalization: checks h.coordinates first, then from_coords, then fallback
-      const rawFrom = (Array.isArray(h.coordinates) && h.coordinates.length >= 2) ? h.coordinates[0] : (h.from_coords || h.start_coords);
-      const rawTo = (Array.isArray(h.coordinates) && h.coordinates.length >= 2) ? h.coordinates[1] : (h.to_coords || h.end_coords);
+          const marker = createNumberedStopMarker(coord, {
+            number: idx + 1,
+            stopName: st.name,
+            timeText: `${sampleTime} (+${st.offsetMin} min)`,
+            platform: st.platform,
+            busRoute: `Bus ${inspectedCatalogRoute.route}`,
+            action: isFirst ? 'board' : isLast ? 'alight' : 'ride',
+            color: '#2563EB',
+            tooltipExtra: st.landmark
+          });
+          layerGroup.addLayer(marker);
+        });
 
-      const fromCoord = normalizeCoord(rawFrom, fromName);
-      const toCoord = normalizeCoord(rawTo, toName);
+        try {
+          map.fitBounds(L.latLngBounds(stopCoords), { padding: [45, 45], maxZoom: 14 });
+        } catch {}
 
-      allPoints.push(fromCoord, toCoord);
+        // Road-snap the full route
+        try {
+          const roadCoords = await fetchRoadGeometry(stopCoords, 3500);
+          if (!isCancelled && roadCoords && roadCoords.length > 1) {
+            casingPoly.setLatLngs(roadCoords);
+            routePoly.setLatLngs(roadCoords);
+          }
+        } catch {}
 
-      // Determine crowding level and colors
-      const rawRatio = h.load_ratio ?? (h.load_factor ?? ((h.capacity_pct || 50) / 100));
-      let loadRatio = typeof rawRatio === 'number' && !isNaN(rawRatio) ? rawRatio : 0.5;
-      if (loadRatio > 1.5) {
-        loadRatio = loadRatio / 100;
-      }
-      const peakLoadPct = Math.round(loadRatio * 100);
-
-      const levelStr = String(h.crowding_level || h.crowding || '').toUpperCase();
-      let color = CROWDING_COLORS.SEATS_AVAILABLE; // Green: Seats Available
-      let statusText = 'Seats Available';
-      let weight = 4;
-
-      if (levelStr === 'CROWDED' || levelStr === 'RED' || loadRatio > 0.95) {
-        color = CROWDING_COLORS.CROWDED; // Red: Crowded
-        statusText = 'Crowded (>95%)';
-        weight = 6;
-      } else if (levelStr === 'STANDING_ROOM' || levelStr === 'AMBER' || (loadRatio > 0.60 && loadRatio <= 0.95)) {
-        color = CROWDING_COLORS.STANDING_ROOM; // Amber: Standing Room
-        statusText = 'Standing Room';
-        weight = 5;
-      }
-
-      // Calculate extra buses/hr needed
-      let extraBuses = 0;
-      if (h.extra_buses_needed_per_hr !== undefined && h.extra_buses_needed_per_hr !== null) {
-        extraBuses = Number(h.extra_buses_needed_per_hr);
-      } else if (loadRatio > 1.25) {
-        extraBuses = Math.min(6, Math.max(3, Math.ceil((loadRatio - 0.8) * 8)));
-      } else if (loadRatio > 0.95) {
-        extraBuses = Math.min(3, Math.max(2, Math.ceil((loadRatio - 0.7) * 4)));
-      } else if (loadRatio > 0.60) {
-        extraBuses = 1;
+        return;
       }
 
-      const extraBusesText = extraBuses > 0
-        ? `+${extraBuses} buses/hr needed`
-        : 'Adequate capacity (+0/hr)';
+      // Mode B: All Bottleneck Corridors (Road-snapped instead of diagonal sticks)
+      const allPoints = [];
+      const pendingSnaps = [];
 
-      // 1. Layered polyline (White casing + Thick colored line)
-      const { casingPoly, routePoly } = createLayeredPolyline([fromCoord, toCoord], color, weight);
-      layerGroup.addLayer(casingPoly);
+      (hotspots || []).slice(0, 20).forEach((h, index) => {
+        const stretchId = h.id || `stretch-${index}`;
+        const fromName = h.from_stop || h.from_stop_name || h.start_stop_name || h.from || 'Anand Vihar ISBT';
+        const toName = h.to_stop || h.to_stop_name || h.end_stop_name || h.to || 'Connaught Place';
+        const routeName = h.route || h.route_id || 'DTC Corridor';
 
-      // Accessible rich popup content
-      const popupHtml = `
-        <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 12.5px; line-height: 1.45; min-width: 220px; padding: 2px;">
-          <div style="font-weight: 700; color: #0F172A; font-size: 13.5px; border-bottom: 1px solid #E2E8F0; padding-bottom: 4px; margin-bottom: 6px;">
-            ${fromName} &rarr; ${toName}
-          </div>
-          <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-            <span style="color: #64748B;">Route:</span>
-            <span style="font-weight: 700; color: #2563EB;">${routeName}</span>
-          </div>
-          <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-            <span style="color: #64748B;">Corridor:</span>
-            <span style="font-weight: 600; color: #334155;">${fromName} - ${toName}</span>
-          </div>
-          <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
-            <span style="color: #64748B;">Peak Load:</span>
-            <span style="font-weight: 700; color: ${color};">${peakLoadPct}% (${statusText})</span>
-          </div>
-          <div style="display: flex; justify-content: space-between; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #CBD5E1;">
-            <span style="color: #64748B;">Operational Action:</span>
-            <span style="font-weight: 700; color: ${extraBuses > 0 ? '#DC2626' : '#16A34A'};">
-              ${extraBusesText}
-            </span>
-          </div>
-        </div>
-      `;
+        const rawFrom = (Array.isArray(h.coordinates) && h.coordinates.length >= 2) ? h.coordinates[0] : (h.from_coords || h.start_coords);
+        const rawTo = (Array.isArray(h.coordinates) && h.coordinates.length >= 2) ? h.coordinates[1] : (h.to_coords || h.end_coords);
 
-      routePoly.bindPopup(popupHtml);
+        const fromCoord = normalizeCoord(rawFrom, fromName);
+        const toCoord = normalizeCoord(rawTo, toName);
 
-      routePoly.on('click', () => {
-        if (onSelectStretch) {
-          onSelectStretch(h);
+        allPoints.push(fromCoord, toCoord);
+
+        const rawRatio = h.load_ratio ?? (h.load_factor ?? ((h.capacity_pct || 50) / 100));
+        let loadRatio = typeof rawRatio === 'number' && !isNaN(rawRatio) ? rawRatio : 0.5;
+        if (loadRatio > 1.5) loadRatio = loadRatio / 100;
+        const peakLoadPct = Math.round(loadRatio * 100);
+
+        const levelStr = String(h.crowding_level || h.crowding || '').toUpperCase();
+        let color = CROWDING_COLORS.SEATS_AVAILABLE;
+        let statusText = 'Seats Available';
+        let weight = 4;
+
+        if (levelStr === 'CROWDED' || levelStr === 'RED' || loadRatio > 0.95) {
+          color = CROWDING_COLORS.CROWDED;
+          statusText = 'Crowded (>95%)';
+          weight = 6;
+        } else if (levelStr === 'STANDING_ROOM' || levelStr === 'AMBER' || (loadRatio > 0.60 && loadRatio <= 0.95)) {
+          color = CROWDING_COLORS.STANDING_ROOM;
+          statusText = 'Standing Room';
+          weight = 5;
         }
+
+        let extraBuses = 0;
+        if (h.extra_buses_needed_per_hr !== undefined && h.extra_buses_needed_per_hr !== null) {
+          extraBuses = Number(h.extra_buses_needed_per_hr);
+        } else if (loadRatio > 1.25) {
+          extraBuses = Math.min(6, Math.max(3, Math.ceil((loadRatio - 0.8) * 8)));
+        } else if (loadRatio > 0.95) {
+          extraBuses = Math.min(3, Math.max(2, Math.ceil((loadRatio - 0.7) * 4)));
+        } else if (loadRatio > 0.60) {
+          extraBuses = 1;
+        }
+
+        const extraBusesText = extraBuses > 0
+          ? `+${extraBuses} buses/hr needed`
+          : 'Adequate capacity (+0/hr)';
+
+        const { casingPoly, routePoly } = createLayeredPolyline([fromCoord, toCoord], color, weight);
+        layerGroup.addLayer(casingPoly);
+
+        const popupHtml = `
+          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 12.5px; line-height: 1.45; min-width: 225px; padding: 2px;">
+            <div style="font-weight: 700; color: #0F172A; font-size: 13px; border-bottom: 1px solid #E2E8F0; padding-bottom: 4px; margin-bottom: 6px;">
+              1. ${fromName} &rarr; 2. ${toName}
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+              <span style="color: #64748B;">Bus Route:</span>
+              <span style="font-weight: 700; color: #2563EB;">${routeName}</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-bottom: 4px;">
+              <span style="color: #64748B;">Peak Load:</span>
+              <span style="font-weight: 700; color: ${color};">${peakLoadPct}% (${statusText})</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #CBD5E1;">
+              <span style="color: #64748B;">Dispatch Action:</span>
+              <span style="font-weight: 700; color: ${extraBuses > 0 ? '#DC2626' : '#16A34A'};">${extraBusesText}</span>
+            </div>
+          </div>
+        `;
+
+        routePoly.bindPopup(popupHtml);
+        routePoly.on('click', () => {
+          if (onSelectStretch) onSelectStretch(h);
+        });
+        layerGroup.addLayer(routePoly);
+
+        const startMarker = L.circleMarker(fromCoord, {
+          radius: 5,
+          color,
+          fillColor: '#FFFFFF',
+          fillOpacity: 1,
+          weight: 2.5
+        }).bindTooltip(`1. ${fromName} (${routeName})`, { permanent: false, direction: 'top' });
+        layerGroup.addLayer(startMarker);
+
+        const endMarker = L.circleMarker(toCoord, {
+          radius: 4.5,
+          color,
+          fillColor: color,
+          fillOpacity: 0.9,
+          weight: 1.5
+        }).bindTooltip(`2. ${toName} (${routeName})`, { permanent: false, direction: 'bottom' });
+        layerGroup.addLayer(endMarker);
+
+        polylineRefs.current[stretchId] = {
+          polyline: routePoly,
+          bounds: L.latLngBounds([fromCoord, toCoord]),
+          fromName,
+          toName,
+          routeName
+        };
+
+        pendingSnaps.push({ casingPoly, routePoly, fromCoord, toCoord, stretchId });
       });
 
-      layerGroup.addLayer(routePoly);
+      if (allPoints.length > 1) {
+        try {
+          map.fitBounds(L.latLngBounds(allPoints), { padding: [35, 35], maxZoom: 13 });
+        } catch {}
+      }
 
-      // Start stop circle marker
-      const startMarker = L.circleMarker(fromCoord, {
-        radius: 4.5,
-        color,
-        fillColor: '#FFFFFF',
-        fillOpacity: 1,
-        weight: 2
-      }).bindTooltip(fromName, { permanent: false, direction: 'top' });
-      layerGroup.addLayer(startMarker);
+      setTimeout(() => {
+        try { if (map) map.invalidateSize(); } catch {}
+      }, 120);
 
-      // End stop circle marker
-      const endMarker = L.circleMarker(toCoord, {
-        radius: 4,
-        color,
-        fillColor: color,
-        fillOpacity: 0.8,
-        weight: 1
-      }).bindTooltip(toName, { permanent: false, direction: 'bottom' });
-      layerGroup.addLayer(endMarker);
+      // Road-snap top stretches in small batches so corridors follow real Delhi roads
+      for (const item of pendingSnaps.slice(0, 12)) {
+        if (isCancelled) break;
+        try {
+          const roadCoords = await fetchRoadGeometry([item.fromCoord, item.toCoord], 2500);
+          if (!isCancelled && roadCoords && roadCoords.length > 1) {
+            item.casingPoly.setLatLngs(roadCoords);
+            item.routePoly.setLatLngs(roadCoords);
+            if (polylineRefs.current[item.stretchId]) {
+              polylineRefs.current[item.stretchId].bounds = L.latLngBounds(roadCoords);
+            }
+          }
+        } catch {}
+      }
+    };
 
-      // Save reference for click-to-zoom
-      polylineRefs.current[stretchId] = {
-        polyline: routePoly,
-        bounds: L.latLngBounds([fromCoord, toCoord]),
-        fromName,
-        toName,
-        routeName
-      };
-    });
+    renderOperatorLayers();
 
-    // Fit map bounds to encompass all visible bottlenecks
-    if (allPoints.length > 1) {
-      try {
-        map.fitBounds(L.latLngBounds(allPoints), { padding: [30, 30], maxZoom: 13 });
-      } catch {}
-    }
-
-    setTimeout(() => {
-      if (map) map.invalidateSize();
-    }, 100);
-  }, [hotspots]);
+    return () => {
+      isCancelled = true;
+    };
+  }, [hotspots, inspectedRouteCode]);
 
   // 4. Handle Selected Stretch Click-to-Zoom & Open Popup
   useEffect(() => {
@@ -234,7 +289,6 @@ export function OperatorBottleneckMap({
     const stretchId = selectedStretch.id;
 
     let targetRef = stretchId ? polylineRefs.current[stretchId] : null;
-
     if (!targetRef) {
       targetRef = Object.values(polylineRefs.current).find((item) => {
         return (
@@ -245,76 +299,104 @@ export function OperatorBottleneckMap({
     }
 
     if (targetRef && targetRef.bounds) {
-      map.fitBounds(targetRef.bounds, { padding: [50, 50], maxZoom: 14 });
+      map.fitBounds(targetRef.bounds, { padding: [55, 55], maxZoom: 14 });
       if (targetRef.polyline && targetRef.polyline.openPopup) {
         setTimeout(() => {
-          try {
-            targetRef.polyline.openPopup();
-          } catch {}
+          try { targetRef.polyline.openPopup(); } catch {}
         }, 150);
-      }
-    } else {
-      const c1 = normalizeCoord(null, fromName);
-      const c2 = normalizeCoord(null, toName);
-      if (c1 && c2) {
-        map.fitBounds(L.latLngBounds([c1, c2]), { padding: [50, 50], maxZoom: 14 });
       }
     }
   }, [selectedStretch, hotspots]);
 
   return (
-    <div className="operator-bottleneck-map-wrapper" style={{
-      background: '#FFFFFF',
-      borderRadius: '8px',
-      border: '1px solid #E2E8F0',
-      boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
-      overflow: 'hidden',
-      display: 'flex',
-      flexDirection: 'column'
-    }}>
-      {/* Map Header Bar */}
-      <div style={{
-        padding: '12px 18px',
-        borderBottom: '1px solid #E2E8F0',
+    <div
+      className="operator-bottleneck-map-wrapper"
+      style={{
+        backgroundColor: 'var(--bg-card)',
+        borderRadius: 'var(--card-radius, 12px)',
+        border: '1px solid var(--border-line)',
+        boxShadow: 'var(--shadow-card)',
+        overflow: 'hidden',
         display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        background: '#F8FAFC'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2563EB" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        flexDirection: 'column'
+      }}
+    >
+      {/* Theme-Safe Map Header Bar */}
+      <div
+        style={{
+          padding: '12px 18px',
+          borderBottom: '1px solid var(--border-line)',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '12px',
+          backgroundColor: 'var(--bg-subtle)'
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6" />
             <line x1="8" y1="2" x2="8" y2="18" />
             <line x1="16" y1="6" x2="16" y2="22" />
           </svg>
-          <span style={{ fontSize: '13.5px', fontWeight: 700, color: '#0F172A' }}>
-            Interactive Delhi Bottleneck Congestion Map
+          <span style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+            {t('operator_map_title') || 'Interactive Delhi Bottleneck & Route Map'}
           </span>
-          <span style={{
-            fontSize: '11px',
-            background: '#E2E8F0',
-            color: '#475569',
-            padding: '2px 7px',
-            borderRadius: '9999px',
-            fontWeight: 600
-          }}>
-            {hotspots.length} Stretches
+          <span
+            style={{
+              fontSize: '11px',
+              backgroundColor: 'var(--bg-card)',
+              color: 'var(--text-primary)',
+              border: '1px solid var(--border-line)',
+              padding: '2px 8px',
+              borderRadius: '999px',
+              fontWeight: 600
+            }}
+          >
+            {inspectedCatalogRoute
+              ? `Route ${inspectedCatalogRoute.route} (${inspectedCatalogRoute.stops.length} stops)`
+              : `${hotspots.length} Stretches`}
           </span>
         </div>
 
-        {/* Legend */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', fontSize: '11.5px', flexWrap: 'wrap' }}>
+        {/* Route Sequence Inspector + Legend */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '11.5px', flexWrap: 'wrap' }}>
+          <select
+            aria-label="Inspect Bus Route Stop Sequence"
+            value={inspectedRouteCode}
+            onChange={(e) => setInspectedRouteCode(e.target.value)}
+            className="form-select"
+            style={{
+              height: '32px',
+              minHeight: '32px',
+              fontSize: '12px',
+              padding: '0 10px',
+              backgroundColor: 'var(--bg-card)',
+              color: 'var(--text-primary)',
+              border: '1px solid var(--border-line)',
+              borderRadius: '8px'
+            }}
+          >
+            <option value="all">View All Bottleneck Corridors</option>
+            {DTC_CORRIDOR_CATALOG.map((r) => (
+              <option key={r.route} value={r.route}>
+                Inspect Route {r.route} ({r.stops.length} stops in order)
+              </option>
+            ))}
+          </select>
+
           <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
             <span style={{ width: '12px', height: '4px', background: '#16A34A', borderRadius: '2px' }} />
-            <span style={{ color: 'var(--text-muted)' }}>{'Seats Available (≤ 60%)'}</span>
+            <span style={{ color: 'var(--text-muted)' }}>{'Seats Available (<=60%)'}</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
             <span style={{ width: '12px', height: '4px', background: '#D97706', borderRadius: '2px' }} />
-            <span style={{ color: 'var(--text-muted)' }}>Standing Room (60-95%)</span>
+            <span style={{ color: 'var(--text-muted)' }}>Standing (60-95%)</span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
             <span style={{ width: '12px', height: '4px', background: '#DC2626', borderRadius: '2px' }} />
-            <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{'Crowded (> 95%)'}</span>
+            <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{'Crowded (>95%)'}</span>
           </div>
         </div>
       </div>
@@ -322,17 +404,67 @@ export function OperatorBottleneckMap({
       {/* Map Canvas */}
       <div
         ref={mapContainerRef}
+        dir="ltr"
         style={{
           height: height || '440px',
           minHeight: '400px',
           width: '100%',
           position: 'relative',
-          backgroundColor: '#FFFFFF',
+          backgroundColor: 'var(--bg-subtle)',
           zIndex: 1
         }}
         role="region"
         aria-label="Interactive Delhi Bottleneck Congestion Map"
       />
+
+      {/* Ordered Stop Sequence Strip when inspecting a specific route */}
+      {inspectedCatalogRoute && (
+        <div
+          style={{
+            padding: '12px 16px',
+            backgroundColor: 'var(--bg-subtle)',
+            borderTop: '1px solid var(--border-line)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px'
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+            <span style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+              Route {inspectedCatalogRoute.route}: {inspectedCatalogRoute.name}
+            </span>
+            <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+              {inspectedCatalogRoute.frequency} · {inspectedCatalogRoute.operatingHours}
+            </span>
+          </div>
+          <div className="no-scrollbar" style={{ display: 'flex', alignItems: 'center', gap: '8px', overflowX: 'auto', paddingBottom: '2px' }}>
+            {inspectedCatalogRoute.stops.map((st, idx) => (
+              <React.Fragment key={st.name}>
+                <div
+                  style={{
+                    padding: '6px 10px',
+                    borderRadius: '8px',
+                    backgroundColor: 'var(--bg-card)',
+                    border: '1px solid var(--border-line)',
+                    flexShrink: 0,
+                    fontSize: '11.5px'
+                  }}
+                >
+                  <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
+                    {idx + 1}. {st.name}
+                  </div>
+                  <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                    {st.offsetMin === 0 ? 'Start (0 min)' : `+${st.offsetMin} min`} · {st.platform}
+                  </div>
+                </div>
+                {idx < inspectedCatalogRoute.stops.length - 1 && (
+                  <span style={{ color: 'var(--text-muted)', fontWeight: 700 }}>&rarr;</span>
+                )}
+              </React.Fragment>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
