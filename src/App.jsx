@@ -161,7 +161,13 @@ export function App() {
       <div className="main-content-wrapper">
         <Header
           activePageLabel={pageTitle}
-          onOpenMobile={() => setIsMobileOpen(true)}
+          onOpenMobile={() => {
+            if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+              setIsMobileOpen(true);
+            } else {
+              setIsSidebarCollapsed((prev) => !prev);
+            }
+          }}
           onNavigate={handleNavigate}
           activeProfile={activeProfile}
           onSelectProfile={handleSwitchProfile}

@@ -73,19 +73,34 @@ export function Sidebar({
           aria-hidden="true"
         />
         <div
-          className="sidebar-header flex justify-between items-center"
-          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+          className="sidebar-header flex items-center"
+          style={{
+            display: 'flex',
+            justifyContent: effectiveCollapsed ? 'center' : 'space-between',
+            alignItems: 'center',
+            padding: effectiveCollapsed ? '0 8px' : undefined
+          }}
         >
           <div
             className="sidebar-logo"
             onClick={() => {
-              onNavigate(activeProfile === 'operator' ? 'overview' : 'journey');
-              if (isMobileOpen) onCloseMobile();
+              if (effectiveCollapsed && onToggleCollapse) {
+                onToggleCollapse();
+              } else {
+                onNavigate(activeProfile === 'operator' ? 'overview' : 'journey');
+                if (isMobileOpen) onCloseMobile();
+              }
             }}
-            style={{ cursor: 'pointer', minWidth: 0, gap: '10px' }}
+            title={effectiveCollapsed ? 'Expand sidebar' : 'MetroTransit'}
+            style={{
+              cursor: 'pointer',
+              minWidth: 0,
+              gap: '10px',
+              justifyContent: effectiveCollapsed ? 'center' : 'flex-start'
+            }}
           >
             <div className="sidebar-logo-icon" style={{ backgroundColor: 'transparent', padding: 0, width: 'auto', height: 'auto' }}>
-              <RunningBusLogo size={24} animated={false} />
+              <RunningBusLogo size={effectiveCollapsed ? 22 : 24} animated={false} />
             </div>
             {!effectiveCollapsed && (
               <div className="sidebar-logo-info">
@@ -99,32 +114,40 @@ export function Sidebar({
             )}
           </div>
 
-          <button
-            type="button"
-            className="h-11 w-11 rounded-full flex items-center justify-center shrink-0 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] active:scale-95 transition-all"
-            onClick={() => {
-              if (isMobileOpen && onCloseMobile) {
-                onCloseMobile();
-              } else if (onToggleCollapse) {
-                onToggleCollapse();
-              }
-            }}
-            aria-label="Close sidebar"
-            title="Close sidebar"
-            style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '9999px',
-              border: 'none',
-              background: 'transparent',
-              cursor: 'pointer'
-            }}
-          >
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
+          {!effectiveCollapsed && (
+            <button
+              type="button"
+              className="h-11 w-11 rounded-full flex items-center justify-center shrink-0 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] active:scale-95 transition-all"
+              onClick={() => {
+                if (isMobileOpen && onCloseMobile) {
+                  onCloseMobile();
+                } else if (onToggleCollapse) {
+                  onToggleCollapse();
+                }
+              }}
+              aria-label={isMobileOpen ? 'Close menu' : 'Collapse sidebar'}
+              title={isMobileOpen ? 'Close menu' : 'Collapse sidebar'}
+              style={{
+                width: '44px',
+                height: '44px',
+                borderRadius: '9999px',
+                border: 'none',
+                background: 'transparent',
+                cursor: 'pointer'
+              }}
+            >
+              {isMobileOpen ? (
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              )}
+            </button>
+          )}
         </div>
 
         <div className="sidebar-content">
@@ -263,6 +286,7 @@ export function Sidebar({
                     onNavigate(item.id);
                     if (isMobileOpen) onCloseMobile();
                   }}
+                  title={effectiveCollapsed ? label : undefined}
                   aria-label={label}
                 >
                   <NavIcon name={item.icon} />
@@ -282,7 +306,7 @@ export function Sidebar({
         </div>
 
         <div className="sidebar-footer">
-          {!effectiveCollapsed && (
+          {!effectiveCollapsed ? (
             <div
               onClick={() => onSelectProfile && onSelectProfile(activeProfile === 'commuter' ? 'operator' : 'commuter')}
               style={{
@@ -314,6 +338,53 @@ export function Sidebar({
                 </div>
               </div>
               <span style={{ fontSize: '12px', color: 'var(--text-muted)', opacity: 0.6 }}>⇄</span>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                title="Expand sidebar"
+                aria-label="Expand sidebar"
+                style={{
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '10px',
+                  border: '1px solid var(--border-line)',
+                  backgroundColor: 'var(--bg-subtle)',
+                  color: 'var(--text-primary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer'
+                }}
+              >
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
+              <button
+                type="button"
+                onClick={() => onSelectProfile && onSelectProfile(activeProfile === 'commuter' ? 'operator' : 'commuter')}
+                title={`Active: ${activeProfile === 'operator' ? 'DTC Operator' : 'Everyday Commuter'}. Click to toggle.`}
+                aria-label="Toggle active profile"
+                style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: activeProfile === 'operator' ? '#0F172A' : '#2563EB',
+                  color: '#FFFFFF',
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer'
+                }}
+              >
+                {activeProfile === 'operator' ? 'DP' : 'EC'}
+              </button>
             </div>
           )}
         </div>
