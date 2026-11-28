@@ -81,7 +81,7 @@ export function Header({
         paddingRight: '16px'
       }}
     >
-      {/* Left: Desktop Hamburger Toggle + Left-Aligned Brand Lockup */}
+      {/* Left: Brand Lockup */}
       <div
         className="header-left"
         style={{
@@ -92,49 +92,6 @@ export function Header({
           minWidth: 0
         }}
       >
-        <button
-          type="button"
-          onClick={onOpenMobile}
-          aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          title={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="header-menu-toggle h-10 w-10 rounded-full items-center justify-center transition-colors cursor-pointer"
-          style={{
-            width: '40px',
-            height: '40px',
-            borderRadius: '50%',
-            background: 'transparent',
-            border: 'none',
-            outline: 'none',
-            color: 'var(--text-primary)',
-            padding: 0,
-            cursor: 'pointer',
-            flexShrink: 0,
-            transition: 'background-color 150ms ease'
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.05)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = 'transparent';
-          }}
-        >
-          <svg
-            viewBox="0 0 24 24"
-            width="20"
-            height="20"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <line x1="4" x2="20" y1="6" y2="6" />
-            <line x1="4" x2="20" y1="12" y2="12" />
-            <line x1="4" x2="20" y1="18" y2="18" />
-          </svg>
-        </button>
-
         <div
           className="header-brand-lockup"
           style={{

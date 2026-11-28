@@ -291,42 +291,70 @@ export function Sidebar({
           </nav>
         </div>
 
-        <div className="sidebar-footer">
+        <div className="sidebar-footer" style={{ gap: '8px' }}>
           {!effectiveCollapsed ? (
-            <div
-              onClick={() => onSelectProfile && onSelectProfile(activeProfile === 'commuter' ? 'operator' : 'commuter')}
-              style={{
-                padding: '8px 12px',
-                marginTop: '4px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
-                borderTop: '1px solid var(--border-line)',
-                cursor: 'pointer',
-                borderRadius: '8px',
-                transition: 'background-color 150ms ease'
-              }}
-              title={`Active: ${activeProfile === 'operator' ? 'DTC Operator' : 'Everyday Commuter'}. Click to toggle.`}
-            >
-              <div className="user-avatar-sm" style={{
-                background: activeProfile === 'operator' ? '#0F172A' : '#2563EB',
-                color: '#FFFFFF',
-                fontWeight: 700
-              }}>
-                {activeProfile === 'operator' ? 'DP' : 'EC'}
-              </div>
-              <div className="sidebar-logo-info" style={{ flex: 1 }}>
-                <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                  {activeProfile === 'operator' ? t('dtc_planner') : t('everyday_commuter')}
+            <>
+              <div
+                onClick={() => onSelectProfile && onSelectProfile(activeProfile === 'commuter' ? 'operator' : 'commuter')}
+                style={{
+                  padding: '8px 12px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '10px',
+                  cursor: 'pointer',
+                  borderRadius: '8px',
+                  transition: 'background-color 150ms ease'
+                }}
+                title={`Active: ${activeProfile === 'operator' ? 'DTC Operator' : 'Everyday Commuter'}. Click to toggle.`}
+              >
+                <div className="user-avatar-sm" style={{
+                  background: activeProfile === 'operator' ? '#0F172A' : '#2563EB',
+                  color: '#FFFFFF',
+                  fontWeight: 700
+                }}>
+                  {activeProfile === 'operator' ? 'DP' : 'EC'}
                 </div>
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                  {activeProfile === 'operator' ? 'Network Intelligence' : 'Delhi Metro & Bus'}
+                <div className="sidebar-logo-info" style={{ flex: 1 }}>
+                  <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                    {activeProfile === 'operator' ? t('dtc_planner') : t('everyday_commuter')}
+                  </div>
+                  <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                    {activeProfile === 'operator' ? 'Network Intelligence' : 'Delhi Metro & Bus'}
+                  </div>
                 </div>
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)', opacity: 0.6 }}>⇄</span>
               </div>
-              <span style={{ fontSize: '12px', color: 'var(--text-muted)', opacity: 0.6 }}>⇄</span>
-            </div>
+
+              {!isMobileOpen && onToggleCollapse && (
+                <button
+                  type="button"
+                  onClick={onToggleCollapse}
+                  aria-label="Collapse sidebar"
+                  title="Collapse sidebar"
+                  className="sidebar-collapse-footer-btn nav-item"
+                  style={{
+                    minHeight: '38px',
+                    padding: '8px 12px',
+                    borderRadius: '8px',
+                    borderTop: '1px solid var(--border-line)',
+                    justifyContent: 'space-between',
+                    fontSize: '12.5px',
+                    color: 'var(--text-muted)'
+                  }}
+                >
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '10px' }}>
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <rect width="18" height="18" x="3" y="3" rx="2" />
+                      <path d="M9 3v18" />
+                      <path d="m16 15-3-3 3-3" />
+                    </svg>
+                    <span>Collapse sidebar</span>
+                  </span>
+                </button>
+              )}
+            </>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px' }}>
               <button
                 type="button"
                 onClick={() => onSelectProfile && onSelectProfile(activeProfile === 'commuter' ? 'operator' : 'commuter')}
@@ -349,6 +377,33 @@ export function Sidebar({
               >
                 {activeProfile === 'operator' ? 'DP' : 'EC'}
               </button>
+
+              {onToggleCollapse && (
+                <button
+                  type="button"
+                  onClick={onToggleCollapse}
+                  title="Expand sidebar"
+                  aria-label="Expand sidebar"
+                  style={{
+                    width: '40px',
+                    height: '40px',
+                    borderRadius: '10px',
+                    border: '1px solid var(--border-line)',
+                    backgroundColor: 'var(--bg-subtle)',
+                    color: 'var(--text-primary)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <rect width="18" height="18" x="3" y="3" rx="2" />
+                    <path d="M9 3v18" />
+                    <path d="m14 9 3 3-3 3" />
+                  </svg>
+                </button>
+              )}
             </div>
           )}
         </div>
