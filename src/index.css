@@ -412,6 +412,13 @@ button.btn-secondary:hover {
   .sidebar-bottom-sheet-handle {
     display: none !important;
   }
+  /* Desktop sidebar already displays the bus emblem in its 64px header; avoid duplicate icon/wordmark beside it */
+  .header-brand-bus-icon {
+    display: none !important;
+  }
+  .app-shell:not(.sidebar-collapsed) .header-brand-lockup {
+    display: none !important;
+  }
 }
 
 /* Level 2: Sticky Top Header (z-30) */

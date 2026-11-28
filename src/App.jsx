@@ -161,6 +161,7 @@ export function App() {
       <div className="main-content-wrapper">
         <Header
           activePageLabel={pageTitle}
+          isSidebarCollapsed={isSidebarCollapsed}
           onOpenMobile={() => {
             if (typeof window !== 'undefined' && window.innerWidth <= 768) {
               setIsMobileOpen(true);

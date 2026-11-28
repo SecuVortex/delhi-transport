@@ -13,6 +13,7 @@ import { RunningBusLogo } from '../common/RunningBusLogo.jsx';
  */
 export function Header({
   onOpenMobile,
+  isSidebarCollapsed = false,
   onNavigate,
   onSelectStop,
   onSelectRoute
@@ -94,8 +95,8 @@ export function Header({
         <button
           type="button"
           onClick={onOpenMobile}
-          aria-label="Open navigation"
-          title="Open menu"
+          aria-label={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          title={isSidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           className="header-menu-toggle h-10 w-10 rounded-full items-center justify-center transition-colors cursor-pointer"
           style={{
             width: '40px',
@@ -146,7 +147,9 @@ export function Header({
           }}
           onClick={() => onNavigate && onNavigate('journey')}
         >
-          <RunningBusLogo size={24} animated={false} />
+          <span className="header-brand-bus-icon" style={{ display: 'inline-flex', alignItems: 'center' }}>
+            <RunningBusLogo size={24} animated={false} />
+          </span>
           <span
             className="brand-wordmark font-bold tracking-tight text-lg"
             style={{
