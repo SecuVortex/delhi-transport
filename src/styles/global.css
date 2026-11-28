@@ -1841,32 +1841,58 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* Print Itinerary Media Styles */
+.print-only-slip {
+  display: none;
+}
+
 @media print {
   .sidebar,
+  .sidebar-backdrop,
   .top-header,
   .mobile-bottom-nav,
   .mobile-bottom-sheet,
   .bottom-sheet-backdrop,
+  .page-header,
   .page-header-actions,
+  .wimt-journey-container,
+  .route-options-list,
+  .empty-route-state,
+  .journey-search-wrapper,
+  .journey-search-card,
   .quick-search-box,
   .journey-search-secondary,
+  .routes-panel,
   .planner-map-container,
+  .planner-layout > *:not(.planner-sidebar),
   .station-chips-group,
+  .itinerary-screen-only,
   .toast-notice {
     display: none !important;
   }
-  .main-content-wrapper {
+  body,
+  html {
+    background: #ffffff !important;
+    color: #111827 !important;
+  }
+  .main-content-wrapper,
+  .page-container,
+  .planner-layout,
+  .planner-sidebar {
+    display: block !important;
     margin: 0 !important;
     padding: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
   }
   .app-shell {
     display: block !important;
   }
-  .ui-card,
-  .route-option-card,
-  .timeline-step {
-    border: 1px solid #111827 !important;
-    page-break-inside: avoid;
+  .print-only-slip {
+    display: block !important;
+    width: 100% !important;
+    padding: 12px 0 !important;
+    background: #ffffff !important;
+    color: #111827 !important;
   }
 }
 

@@ -71,28 +71,30 @@ export function Header({
         backgroundColor: isDark ? '#141417' : '#ffffff',
         boxShadow: isDark ? 'none' : '0 2px 12px rgba(0, 0, 0, 0.06)',
         borderBottom: isDark ? '1px solid rgba(255, 255, 255, 0.1)' : 'none',
-        display: 'grid',
-        gridTemplateColumns: '1fr auto 1fr',
+        display: 'flex',
         alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: '12px',
         width: '100%',
         paddingLeft: '16px',
         paddingRight: '16px'
       }}
     >
-      {/* Left: Clean, borderless 3-line hamburger button (desktop only; hidden on mobile since accessible via bottom nav menu) */}
+      {/* Left: Desktop Hamburger Toggle + Left-Aligned Brand Lockup */}
       <div
         className="header-left"
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'flex-start',
-          minWidth: '40px'
+          gap: '8px',
+          minWidth: 0
         }}
       >
         <button
           type="button"
           onClick={onOpenMobile}
-          aria-label="Open mobile navigation"
+          aria-label="Open navigation"
           title="Open menu"
           className="header-menu-toggle h-10 w-10 rounded-full items-center justify-center transition-colors cursor-pointer"
           style={{
@@ -105,6 +107,7 @@ export function Header({
             color: 'var(--text-primary)',
             padding: 0,
             cursor: 'pointer',
+            flexShrink: 0,
             transition: 'background-color 150ms ease'
           }}
           onMouseEnter={(e) => {
@@ -130,35 +133,34 @@ export function Header({
             <line x1="4" x2="20" y1="18" y2="18" />
           </svg>
         </button>
-      </div>
 
-      {/* Center: True Centered Brand on Mobile and Desktop */}
-      <div
-        className="header-center"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '8px',
-          cursor: 'pointer',
-          userSelect: 'none'
-        }}
-        onClick={() => onNavigate && onNavigate('journey')}
-      >
-        <RunningBusLogo size={24} animated={false} />
-        <span
-          className="brand-wordmark font-bold tracking-tight text-lg"
+        <div
+          className="header-brand-lockup"
           style={{
-            fontFamily: "'Inter', sans-serif",
-            fontWeight: 700,
-            fontSize: '18px',
-            letterSpacing: '-0.02em',
-            color: 'var(--text-primary)',
-            whiteSpace: 'nowrap'
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            cursor: 'pointer',
+            userSelect: 'none',
+            minWidth: 0
           }}
+          onClick={() => onNavigate && onNavigate('journey')}
         >
-          MetroTransit
-        </span>
+          <RunningBusLogo size={24} animated={false} />
+          <span
+            className="brand-wordmark font-bold tracking-tight text-lg"
+            style={{
+              fontFamily: "'Inter', sans-serif",
+              fontWeight: 700,
+              fontSize: '18px',
+              letterSpacing: '-0.02em',
+              color: 'var(--text-primary)',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            MetroTransit
+          </span>
+        </div>
       </div>
 
       {/* Right: Clean, borderless minimal controls */}

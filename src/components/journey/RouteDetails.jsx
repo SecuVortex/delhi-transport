@@ -46,9 +46,10 @@ export function RouteDetails({ routeOption }) {
   };
 
   return (
-    <div
-      className="itinerary-details ui-card"
-      style={{
+    <>
+      <div
+        className="itinerary-details itinerary-screen-only ui-card"
+        style={{
         backgroundColor: 'var(--bg-card)',
         border: '1px solid var(--border-line)',
         borderRadius: 'var(--card-radius, 12px)',
@@ -340,6 +341,119 @@ export function RouteDetails({ routeOption }) {
         </div>
       </div>
     </div>
+
+      {/* 3. Dedicated Structured Print Itinerary Slip (Hidden on Screen, Printed Cleanly via @media print) */}
+      <section
+        id="printable-itinerary-slip"
+        className="print-only-slip"
+        aria-label="Printable Transit Itinerary Slip"
+      >
+        <div style={{ borderBottom: '2px solid #111827', paddingBottom: '12px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+          <div>
+            <div style={{ fontSize: '11px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#4B5563' }}>
+              MetroTransit · Delhi DTC &amp; Cluster Bus Guide
+            </div>
+            <h2 style={{ fontSize: '20px', fontWeight: 800, color: '#111827', margin: '4px 0 0 0' }}>
+              {routeOption.title}
+            </h2>
+          </div>
+          <div style={{ textAlign: 'right', fontSize: '12px', color: '#111827' }}>
+            <div style={{ fontWeight: 700 }}>
+              {formatTime(routeOption.depTime)} &rarr; {formatTime(routeOption.arrTime)}
+            </div>
+            <div style={{ color: '#4B5563' }}>
+              Total: {routeOption.totalTime}
+            </div>
+          </div>
+        </div>
+
+        {/* Summary Metadata Grid */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px', padding: '10px 12px', border: '1px solid #D1D5DB', borderRadius: '6px', marginBottom: '16px', fontSize: '12px' }}>
+          <div>
+            <div style={{ fontSize: '10px', textTransform: 'uppercase', color: '#6B7280', fontWeight: 700 }}>{t('fare_label') || 'Fare'}</div>
+            <div style={{ fontWeight: 700, color: '#111827', marginTop: '2px' }}>{routeOption.fareSummary || 'Rs. 10 - Rs. 25'}</div>
+          </div>
+          <div>
+            <div style={{ fontSize: '10px', textTransform: 'uppercase', color: '#6B7280', fontWeight: 700 }}>{t('frequency_label') || 'Frequency'}</div>
+            <div style={{ fontWeight: 700, color: '#111827', marginTop: '2px' }}>{routeOption.frequency || 'Every 10 min'}</div>
+          </div>
+          <div>
+            <div style={{ fontSize: '10px', textTransform: 'uppercase', color: '#6B7280', fontWeight: 700 }}>Crowding</div>
+            <div style={{ fontWeight: 700, color: '#111827', marginTop: '2px' }}>{routeOption.crowding || 'Seats Available'}</div>
+          </div>
+          <div>
+            <div style={{ fontSize: '10px', textTransform: 'uppercase', color: '#6B7280', fontWeight: 700 }}>Stops</div>
+            <div style={{ fontWeight: 700, color: '#111827', marginTop: '2px' }}>{stopTimeline.length} Stages</div>
+          </div>
+        </div>
+
+        {/* Structured Boarding Steps */}
+        {steps.length > 0 && (
+          <div style={{ marginBottom: '18px' }}>
+            <div style={{ fontSize: '13px', fontWeight: 700, color: '#111827', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              {t('step_by_step_title') || 'Step-by-Step Boarding Guide'}
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {steps.map((step, index) => (
+                <div key={index} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '8px 10px', border: '1px solid #D1D5DB', borderRadius: '6px' }}>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '12.5px', color: '#111827' }}>
+                      {step.stepNumber || index + 1}. {step.label}
+                    </div>
+                    <div style={{ fontSize: '11.5px', color: '#374151', marginTop: '2px' }}>
+                      {step.detail}
+                    </div>
+                  </div>
+                  {step.time && (
+                    <div style={{ fontWeight: 700, fontSize: '12px', color: '#111827', whiteSpace: 'nowrap', marginLeft: '12px' }}>
+                      {String(step.time).includes(':') ? formatTime(step.time) : step.time}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Full Stop-by-Stop Timetable */}
+        {stopTimeline.length > 0 && (
+          <div>
+            <div style={{ fontSize: '13px', fontWeight: 700, color: '#111827', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+              {t('stop_timetable_title') || 'Complete Stop-by-Stop Timetable'}
+            </div>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11.5px', border: '1px solid #111827' }}>
+              <thead>
+                <tr style={{ backgroundColor: '#F3F4F6', borderBottom: '1px solid #111827' }}>
+                  <th style={{ padding: '6px 8px', textAlign: 'center', width: '32px' }}>#</th>
+                  <th style={{ padding: '6px 8px', textAlign: 'left' }}>{t('stop_col') || 'Stop'}</th>
+                  <th style={{ padding: '6px 8px', textAlign: 'left' }}>{t('platform_col') || 'Bay / Stand'}</th>
+                  <th style={{ padding: '6px 8px', textAlign: 'left' }}>{t('bus_col') || 'Bus'}</th>
+                  <th style={{ padding: '6px 8px', textAlign: 'right' }}>{t('time_col') || 'Time'}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stopTimeline.map((st) => (
+                  <tr key={st.stopNumber} style={{ borderBottom: '1px solid #D1D5DB' }}>
+                    <td style={{ padding: '6px 8px', textAlign: 'center', fontWeight: 700 }}>{st.stopNumber}</td>
+                    <td style={{ padding: '6px 8px' }}>
+                      <div style={{ fontWeight: 600 }}>{st.stopName}</div>
+                      {st.landmark && <div style={{ fontSize: '10px', color: '#4B5563' }}>{st.landmark}</div>}
+                    </td>
+                    <td style={{ padding: '6px 8px', color: '#374151' }}>{st.platform}</td>
+                    <td style={{ padding: '6px 8px', fontWeight: 700 }}>{st.busRoute}</td>
+                    <td style={{ padding: '6px 8px', textAlign: 'right', fontWeight: 600 }}>
+                      {st.action === 'transfer' && st.arriveTime && st.departTime
+                        ? `Arr ${formatTime(st.arriveTime)} / Dep ${formatTime(st.departTime)}`
+                        : (st.displayTime ? formatTime(st.displayTime) : '')}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </>
   );
 }
 
