@@ -242,91 +242,91 @@ export function RouteResult({ routeOption, isSelected, onSelect, onSelectStretch
             >
               {stopTimeline.length > 0
                 ? stopTimeline.map((st, idx) => {
-                    const isTransfer = st.action === 'transfer';
-                    const isBoard = st.action === 'board';
-                    const isAlight = st.action === 'alight';
-                    const badgeBg = isBoard ? '#16A34A' : isAlight ? '#DC2626' : isTransfer ? '#D97706' : 'var(--bg-card)';
-                    const badgeFg = (isBoard || isAlight || isTransfer) ? '#FFFFFF' : 'var(--text-primary)';
-                    return (
-                      <div
-                        key={idx}
-                        onClick={(e) => {
-                          const matchingStretch = stretches.find(
-                            (s) => s.from_stop_name === st.stopName || s.to_stop_name === st.stopName
-                          );
-                          if (matchingStretch) handleStretchClick(e, matchingStretch);
-                        }}
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: '8px',
-                          padding: '6px 9px',
-                          borderRadius: '8px',
-                          backgroundColor: 'var(--bg-card)',
-                          border: isTransfer ? '1px solid #D97706' : '1px solid var(--border-line)',
-                          fontSize: '12px'
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-                          <span
-                            style={{
-                              width: '20px',
-                              height: '20px',
-                              borderRadius: '50%',
-                              backgroundColor: badgeBg,
-                              color: badgeFg,
-                              border: '1px solid var(--border-line)',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              fontSize: '10.5px',
-                              fontWeight: 800,
-                              flexShrink: 0
-                            }}
-                          >
-                            {isTransfer ? '⇄' : st.stopNumber}
-                          </span>
-                          <div style={{ minWidth: 0 }}>
-                            <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
-                              {st.stopName}
-                            </div>
-                            <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
-                              {st.platform} · {st.busRoute}
-                              {isTransfer ? ` (Wait ~${st.waitMin || 4} min)` : ''}
-                            </div>
-                          </div>
-                        </div>
-                        <div className="tabular-nums" style={{ textAlign: 'right', flexShrink: 0, fontWeight: 700, fontSize: '11.5px', color: 'var(--text-primary)' }}>
-                          {st.displayTime ? formatTime(st.displayTime) : ''}
-                        </div>
-                      </div>
-                    );
-                  })
-                : stretches.map((st, sIdx) => (
+                  const isTransfer = st.action === 'transfer';
+                  const isBoard = st.action === 'board';
+                  const isAlight = st.action === 'alight';
+                  const badgeBg = isBoard ? '#16A34A' : isAlight ? '#DC2626' : isTransfer ? '#D97706' : 'var(--bg-card)';
+                  const badgeFg = (isBoard || isAlight || isTransfer) ? '#FFFFFF' : 'var(--text-primary)';
+                  return (
                     <div
-                      key={sIdx}
-                      onClick={(e) => handleStretchClick(e, st)}
+                      key={idx}
+                      onClick={(e) => {
+                        const matchingStretch = stretches.find(
+                          (s) => s.from_stop_name === st.stopName || s.to_stop_name === st.stopName
+                        );
+                        if (matchingStretch) handleStretchClick(e, matchingStretch);
+                      }}
                       style={{
                         display: 'flex',
                         justifyContent: 'space-between',
                         alignItems: 'center',
-                        fontSize: '11.5px',
-                        padding: '7px 10px',
-                        backgroundColor: 'var(--bg-card)',
+                        gap: '8px',
+                        padding: '6px 9px',
                         borderRadius: '8px',
-                        border: '1px solid var(--border-line)',
-                        cursor: 'pointer'
+                        backgroundColor: 'var(--bg-card)',
+                        border: isTransfer ? '1px solid #D97706' : '1px solid var(--border-line)',
+                        fontSize: '12px'
                       }}
                     >
-                      <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
-                        {sIdx + 1}. {st.from_stop_name} &rarr; {st.to_stop_name} ({st.route})
-                      </span>
-                      <span style={{ fontWeight: 600, color: st.crowding_color || '#16A34A' }}>
-                        {st.duration_min} min
-                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                        <span
+                          style={{
+                            width: '20px',
+                            height: '20px',
+                            borderRadius: '50%',
+                            backgroundColor: badgeBg,
+                            color: badgeFg,
+                            border: '1px solid var(--border-line)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: '10.5px',
+                            fontWeight: 800,
+                            flexShrink: 0
+                          }}
+                        >
+                          {isTransfer ? '⇄' : st.stopNumber}
+                        </span>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+                            {st.stopName}
+                          </div>
+                          <div style={{ fontSize: '10.5px', color: 'var(--text-muted)' }}>
+                            {st.platform} · {st.busRoute}
+                            {isTransfer ? ` (Wait ~${st.waitMin || 4} min)` : ''}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="tabular-nums" style={{ textAlign: 'right', flexShrink: 0, fontWeight: 700, fontSize: '11.5px', color: 'var(--text-primary)' }}>
+                        {st.displayTime ? formatTime(st.displayTime) : ''}
+                      </div>
                     </div>
-                  ))}
+                  );
+                })
+                : stretches.map((st, sIdx) => (
+                  <div
+                    key={sIdx}
+                    onClick={(e) => handleStretchClick(e, st)}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      fontSize: '11.5px',
+                      padding: '7px 10px',
+                      backgroundColor: 'var(--bg-card)',
+                      borderRadius: '8px',
+                      border: '1px solid var(--border-line)',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+                      {sIdx + 1}. {st.from_stop_name} &rarr; {st.to_stop_name} ({st.route})
+                    </span>
+                    <span style={{ fontWeight: 600, color: st.crowding_color || '#16A34A' }}>
+                      {st.duration_min} min
+                    </span>
+                  </div>
+                ))}
             </div>
           )}
         </div>
