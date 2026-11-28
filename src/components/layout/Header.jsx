@@ -79,13 +79,14 @@ export function Header({
         paddingRight: '16px'
       }}
     >
-      {/* Left: Clean, borderless 3-line hamburger button */}
+      {/* Left: Clean, borderless 3-line hamburger button (desktop only; hidden on mobile since accessible via bottom nav menu) */}
       <div
         className="header-left"
         style={{
           display: 'flex',
           alignItems: 'center',
-          justifyContent: 'flex-start'
+          justifyContent: 'flex-start',
+          minWidth: '40px'
         }}
       >
         <button
@@ -93,7 +94,7 @@ export function Header({
           onClick={onOpenMobile}
           aria-label="Open mobile navigation"
           title="Open menu"
-          className="h-10 w-10 rounded-full flex items-center justify-center transition-colors cursor-pointer"
+          className="header-menu-toggle h-10 w-10 rounded-full items-center justify-center transition-colors cursor-pointer"
           style={{
             width: '40px',
             height: '40px',
@@ -103,9 +104,6 @@ export function Header({
             outline: 'none',
             color: 'var(--text-primary)',
             padding: 0,
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
             cursor: 'pointer',
             transition: 'background-color 150ms ease'
           }}

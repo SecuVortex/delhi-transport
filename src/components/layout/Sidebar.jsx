@@ -45,10 +45,10 @@ export function Sidebar({
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.5)',
-            backdropFilter: 'blur(3px)',
-            WebkitBackdropFilter: 'blur(3px)',
-            zIndex: 'var(--z-drawer-backdrop, 39)',
+            backgroundColor: 'rgba(0, 0, 0, 0.55)',
+            backdropFilter: 'blur(4px)',
+            WebkitBackdropFilter: 'blur(4px)',
+            zIndex: 59,
             animation: 'fadeIn 180ms ease'
           }}
         />
@@ -57,6 +57,19 @@ export function Sidebar({
         className={`sidebar ${isCollapsed ? 'collapsed' : ''} ${isMobileOpen ? 'mobile-open' : ''}`}
         aria-label="Main Navigation"
       >
+        {/* Mobile Bottom-Sheet Pull Handle */}
+        <div
+          className="sidebar-bottom-sheet-handle"
+          style={{
+            width: '36px',
+            height: '4px',
+            borderRadius: '9999px',
+            backgroundColor: 'var(--border-line, #e2e2df)',
+            margin: '10px auto 2px auto',
+            flexShrink: 0
+          }}
+          aria-hidden="true"
+        />
         <div
           className="sidebar-header flex justify-between items-center"
           style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
