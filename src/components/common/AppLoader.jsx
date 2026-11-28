@@ -97,7 +97,7 @@ export function AppLoader({ onDismiss }) {
       >
         {/* Animated Running Yellow Bus Logo */}
         <div style={{ transform: 'scale(1.2)', marginBottom: '8px' }}>
-          <RunningBusLogo size={46} />
+          <RunningBusLogo size={46} animated={true} />
         </div>
 
         {/* Brand Name & Subtitle with guaranteed high contrast */}

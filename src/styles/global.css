@@ -1824,10 +1824,6 @@ h1, h2, h3, h4, h5, h6 {
   .page-title {
     font-size: 16px;
   }
-  .page-header {
-    flex-direction: column;
-    align-items: flex-start;
-  }
   .data-table th, .data-table td {
     padding: 8px 10px;
     font-size: 11.5px;

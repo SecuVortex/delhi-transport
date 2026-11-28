@@ -145,7 +145,7 @@ export function Header({
         }}
         onClick={() => onNavigate && onNavigate('journey')}
       >
-        <RunningBusLogo size={24} />
+        <RunningBusLogo size={24} animated={false} />
         <span
           className="brand-wordmark font-bold tracking-tight text-lg"
           style={{

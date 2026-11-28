@@ -34,6 +34,8 @@ export function Sidebar({
 }) {
   const { t } = useSettings();
   const navItems = activeProfile === 'operator' ? OPERATOR_NAV_ITEMS : COMMUTER_NAV_ITEMS;
+  // Never render the icon-only desktop collapsed state inside the mobile bottom sheet
+  const effectiveCollapsed = isCollapsed && !isMobileOpen;
 
   return (
     <>
@@ -54,18 +56,18 @@ export function Sidebar({
         />
       )}
       <aside
-        className={`sidebar ${isCollapsed ? 'collapsed' : ''} ${isMobileOpen ? 'mobile-open' : ''}`}
+        className={`sidebar ${effectiveCollapsed ? 'collapsed' : ''} ${isMobileOpen ? 'mobile-open' : ''}`}
         aria-label="Main Navigation"
       >
         {/* Mobile Bottom-Sheet Pull Handle */}
         <div
           className="sidebar-bottom-sheet-handle"
           style={{
-            width: '36px',
+            width: '40px',
             height: '4px',
             borderRadius: '9999px',
             backgroundColor: 'var(--border-line, #e2e2df)',
-            margin: '10px auto 2px auto',
+            margin: '10px auto 4px auto',
             flexShrink: 0
           }}
           aria-hidden="true"
@@ -80,14 +82,16 @@ export function Sidebar({
               onNavigate(activeProfile === 'operator' ? 'overview' : 'journey');
               if (isMobileOpen) onCloseMobile();
             }}
-            style={{ cursor: 'pointer', minWidth: 0 }}
+            style={{ cursor: 'pointer', minWidth: 0, gap: '10px' }}
           >
-            <div className="sidebar-logo-icon" style={{ backgroundColor: 'transparent', padding: 0 }}>
-              <RunningBusLogo size={22} />
+            <div className="sidebar-logo-icon" style={{ backgroundColor: 'transparent', padding: 0, width: 'auto', height: 'auto' }}>
+              <RunningBusLogo size={24} animated={false} />
             </div>
-            {!isCollapsed && (
+            {!effectiveCollapsed && (
               <div className="sidebar-logo-info">
-                <div className="sidebar-logo-text">MetroTransit</div>
+                <div className="sidebar-logo-text" style={{ fontFamily: "'Inter', sans-serif", fontWeight: 700, fontSize: '16px', letterSpacing: '-0.02em' }}>
+                  MetroTransit
+                </div>
                 <div className="sidebar-logo-sub">
                   {activeProfile === 'operator' ? t('operations_intel') : t('everyday_commuter')}
                 </div>
@@ -97,7 +101,7 @@ export function Sidebar({
 
           <button
             type="button"
-            className="h-9 w-9 rounded-full flex items-center justify-center shrink-0 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] active:scale-95 transition-all"
+            className="h-11 w-11 rounded-full flex items-center justify-center shrink-0 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] active:scale-95 transition-all"
             onClick={() => {
               if (isMobileOpen && onCloseMobile) {
                 onCloseMobile();
@@ -108,15 +112,15 @@ export function Sidebar({
             aria-label="Close sidebar"
             title="Close sidebar"
             style={{
-              width: '36px',
-              height: '36px',
+              width: '44px',
+              height: '44px',
               borderRadius: '9999px',
               border: 'none',
               background: 'transparent',
               cursor: 'pointer'
             }}
           >
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
@@ -124,17 +128,17 @@ export function Sidebar({
         </div>
 
         <div className="sidebar-content">
-          {/* Role Switcher (Everyday Commuter ↔ DTC Operator) */}
-          {!isCollapsed ? (
-            <div className="sidebar-profile-switch" style={{ padding: '6px 10px 12px' }}>
+          {/* Role Switcher (Everyday Commuter <-> DTC Operator) */}
+          {!effectiveCollapsed ? (
+            <div className="sidebar-profile-switch" style={{ padding: '4px 8px 12px' }}>
               <div
                 style={{
                   display: 'flex',
                   background: 'var(--bg-subtle, #f1f1ef)',
-                  borderRadius: '8px',
-                  padding: '3px',
+                  borderRadius: '10px',
+                  padding: '4px',
                   border: '1px solid var(--border-line, #e2e2df)',
-                  gap: '2px'
+                  gap: '4px'
                 }}
               >
                 <button
@@ -146,9 +150,10 @@ export function Sidebar({
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '6px',
-                    padding: '7px 8px',
-                    borderRadius: '6px',
-                    fontSize: '11.5px',
+                    minHeight: '38px',
+                    padding: '8px 10px',
+                    borderRadius: '8px',
+                    fontSize: '12.5px',
                     fontWeight: activeProfile === 'commuter' ? 700 : 500,
                     backgroundColor: activeProfile === 'commuter' ? 'var(--bg-card, #ffffff)' : 'transparent',
                     color: activeProfile === 'commuter' ? 'var(--text-primary, #151413)' : 'var(--text-muted, #5c5852)',
@@ -160,7 +165,7 @@ export function Sidebar({
                   aria-pressed={activeProfile === 'commuter'}
                   aria-label="Switch to Everyday Commuter Profile"
                 >
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2">
                     <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                     <circle cx="12" cy="7" r="4" />
                   </svg>
@@ -176,9 +181,10 @@ export function Sidebar({
                     alignItems: 'center',
                     justifyContent: 'center',
                     gap: '6px',
-                    padding: '7px 8px',
-                    borderRadius: '6px',
-                    fontSize: '11.5px',
+                    minHeight: '38px',
+                    padding: '8px 10px',
+                    borderRadius: '8px',
+                    fontSize: '12.5px',
                     fontWeight: activeProfile === 'operator' ? 700 : 500,
                     backgroundColor: activeProfile === 'operator' ? 'var(--bg-card, #ffffff)' : 'transparent',
                     color: activeProfile === 'operator' ? 'var(--text-primary, #151413)' : 'var(--text-muted, #5c5852)',
@@ -190,7 +196,7 @@ export function Sidebar({
                   aria-pressed={activeProfile === 'operator'}
                   aria-label="Switch to DTC Operator Profile"
                 >
-                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2">
                     <path d="M3 3v18h18" />
                     <path d="M18 17V9" />
                     <path d="M13 17V5" />
@@ -208,8 +214,8 @@ export function Sidebar({
                 title={`Active: ${activeProfile === 'commuter' ? 'Commuter' : 'Operator'}. Click to switch.`}
                 aria-label={`Switch profile from ${activeProfile}`}
                 style={{
-                  width: '36px',
-                  height: '36px',
+                  width: '40px',
+                  height: '40px',
                   borderRadius: '8px',
                   display: 'flex',
                   alignItems: 'center',
@@ -222,12 +228,12 @@ export function Sidebar({
                 }}
               >
                 {activeProfile === 'commuter' ? (
-                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2">
                     <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                     <circle cx="12" cy="7" r="4" />
                   </svg>
                 ) : (
-                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2">
                     <path d="M3 3v18h18" />
                     <path d="M18 17V9" />
                     <path d="M13 17V5" />
@@ -239,7 +245,7 @@ export function Sidebar({
           )}
 
           <nav className="sidebar-nav-group" aria-label="Primary Navigation">
-            {!isCollapsed && (
+            {!effectiveCollapsed && (
               <div className="sidebar-nav-label">
                 {activeProfile === 'operator' ? t('operator_portal') : t('commuter_portal')}
               </div>
@@ -260,8 +266,8 @@ export function Sidebar({
                   aria-label={label}
                 >
                   <NavIcon name={item.icon} />
-                  {!isCollapsed && <span className="nav-text">{label}</span>}
-                  {!isCollapsed && item.badge && (
+                  {!effectiveCollapsed && <span className="nav-text">{label}</span>}
+                  {!effectiveCollapsed && item.badge && (
                     <span
                       className="badge-count"
                       style={item.badgeWarning ? { color: 'var(--color-warning)' } : undefined}
@@ -276,7 +282,7 @@ export function Sidebar({
         </div>
 
         <div className="sidebar-footer">
-          {!isCollapsed && (
+          {!effectiveCollapsed && (
             <div
               onClick={() => onSelectProfile && onSelectProfile(activeProfile === 'commuter' ? 'operator' : 'commuter')}
               style={{

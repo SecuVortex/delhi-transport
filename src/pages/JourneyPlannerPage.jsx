@@ -64,10 +64,10 @@ export function JourneyPlannerPage({ initialStop, onClearInitialStop }) {
           onClick={() => window.print()}
           title={t('print_card_btn')}
           aria-label={t('print_card_btn')}
-          className="h-10 w-10 rounded-full flex items-center justify-center shrink-0 border border-[var(--border-line)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] active:scale-95 transition-all"
+          className="h-11 w-11 rounded-full flex items-center justify-center shrink-0 border border-[var(--border-line)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] active:scale-95 transition-all"
           style={{
-            width: '40px',
-            height: '40px',
+            width: '44px',
+            height: '44px',
             borderRadius: '9999px',
             display: 'inline-flex',
             alignItems: 'center',
