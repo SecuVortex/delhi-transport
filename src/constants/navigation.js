@@ -4,6 +4,7 @@
  */
 
 export const NAV_PAGES = {
+  HOME: 'home',
   OVERVIEW: 'overview',
   JOURNEY: 'journey',
   LIVE_MAP: 'live-map',
@@ -11,14 +12,15 @@ export const NAV_PAGES = {
   ANALYTICS: 'analytics',
   ALERTS: 'alerts',
   SETTINGS: 'settings',
+  POLICIES: 'policies',
   HELP: 'help'
 };
 
 export const PRIMARY_NAV_ITEMS = [
   {
-    id: NAV_PAGES.OVERVIEW,
-    label: 'Overview',
-    icon: 'LayoutDashboard'
+    id: NAV_PAGES.HOME,
+    label: 'Home',
+    icon: 'Home'
   },
   {
     id: NAV_PAGES.JOURNEY,
@@ -54,6 +56,11 @@ export const FOOTER_NAV_ITEMS = [
     id: NAV_PAGES.SETTINGS,
     label: 'Settings',
     icon: 'Settings'
+  },
+  {
+    id: NAV_PAGES.POLICIES,
+    label: 'Policies',
+    icon: 'FileText'
   },
   {
     id: NAV_PAGES.HELP,

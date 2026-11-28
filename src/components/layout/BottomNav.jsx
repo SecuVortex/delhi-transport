@@ -1,16 +1,28 @@
 import React from 'react';
 import { NAV_PAGES } from '../../constants/navigation.js';
+import { useSettings } from '../../context/SettingsContext.jsx';
 
 /**
- * Mobile Bottom Navigation Bar Component
- * Designed specifically for smartphones (320px - 768px).
- * Provides 1-tap touch navigation (min 48px touch targets) with safe-area padding.
+ * Mobile Bottom Navigation Bar Component (320px - 768px)
+ * Multilingual (EN / HI / UR) with 48px touch targets.
  */
 export function BottomNav({ activePage, activeProfile = 'commuter', onNavigate, onOpenMenu }) {
+  const { t } = useSettings();
+
   const commuterItems = [
     {
+      id: NAV_PAGES.HOME,
+      label: t('home_nav') || 'Home',
+      icon: (
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+          <polyline points="9 22 9 12 15 12 15 22" />
+        </svg>
+      )
+    },
+    {
       id: NAV_PAGES.JOURNEY,
-      label: 'Journey',
+      label: t('commuter_portal') || 'Plan',
       icon: (
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
           <circle cx="6" cy="19" r="3" />
@@ -21,7 +33,7 @@ export function BottomNav({ activePage, activeProfile = 'commuter', onNavigate, 
     },
     {
       id: NAV_PAGES.LIVE_MAP,
-      label: 'Live Map',
+      label: t('live_map') || 'Map',
       icon: (
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Z" />
@@ -32,7 +44,7 @@ export function BottomNav({ activePage, activeProfile = 'commuter', onNavigate, 
     },
     {
       id: NAV_PAGES.ROUTES,
-      label: 'Routes',
+      label: t('bus_routes') || 'Routes',
       icon: (
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M8 6v6" />
@@ -43,24 +55,13 @@ export function BottomNav({ activePage, activeProfile = 'commuter', onNavigate, 
           <circle cx="17" cy="18" r="2" />
         </svg>
       )
-    },
-    {
-      id: NAV_PAGES.ALERTS,
-      label: 'Alerts',
-      icon: (
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" />
-          <path d="M12 9v4" />
-          <path d="M12 17h.01" />
-        </svg>
-      )
     }
   ];
 
   const operatorItems = [
     {
       id: NAV_PAGES.ANALYTICS,
-      label: 'Dashboard',
+      label: t('operator_portal') || 'Dashboard',
       icon: (
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="M3 3v18h18" />
@@ -84,7 +85,7 @@ export function BottomNav({ activePage, activeProfile = 'commuter', onNavigate, 
     },
     {
       id: NAV_PAGES.LIVE_MAP,
-      label: 'Live Map',
+      label: t('live_map') || 'Live Map',
       icon: (
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2">
           <path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3Z" />

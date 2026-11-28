@@ -4,18 +4,21 @@ import { Sidebar } from './components/layout/Sidebar.jsx';
 import { Header } from './components/layout/Header.jsx';
 import { BottomNav } from './components/layout/BottomNav.jsx';
 import { OverviewPage } from './pages/OverviewPage.jsx';
+import { HomePage } from './pages/HomePage.jsx';
 import { JourneyPlannerPage } from './pages/JourneyPlannerPage.jsx';
 import { LiveMapPage } from './pages/LiveMapPage.jsx';
 import { BusRoutesPage } from './pages/BusRoutesPage.jsx';
 import { TrafficAnalyticsPage } from './pages/TrafficAnalyticsPage.jsx';
 import { AlertsPage } from './pages/AlertsPage.jsx';
 import { SettingsPage } from './pages/SettingsPage.jsx';
+import { PoliciesPage } from './pages/PoliciesPage.jsx';
 import { HelpPage } from './pages/HelpPage.jsx';
 import { ProofModal } from './components/common/ProofModal.jsx';
 import { AppLoader } from './components/common/AppLoader.jsx';
 import { NAV_PAGES } from './constants/navigation.js';
 
 const PAGE_TITLES = {
+  [NAV_PAGES.HOME]: 'Home',
   [NAV_PAGES.JOURNEY]: 'Commuter Dashboard',
   [NAV_PAGES.OVERVIEW]: 'Operations Overview',
   [NAV_PAGES.ANALYTICS]: 'Operator Dashboard',
@@ -23,6 +26,7 @@ const PAGE_TITLES = {
   [NAV_PAGES.ROUTES]: 'Bus Routes',
   [NAV_PAGES.ALERTS]: 'Alerts',
   [NAV_PAGES.SETTINGS]: 'Settings',
+  [NAV_PAGES.POLICIES]: 'Policies & Terms',
   [NAV_PAGES.HELP]: 'Help / Crowding Guide',
   'validation': 'Validation & Ground Truth'
 };
@@ -71,7 +75,7 @@ export function App() {
     } catch {
       // fallback safely
     }
-    return NAV_PAGES.JOURNEY;
+    return NAV_PAGES.HOME;
   });
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -79,6 +83,7 @@ export function App() {
   const [isProofModalOpen, setIsProofModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
   const [searchedStop, setSearchedStop] = useState(null);
+  const [initialTrip, setInitialTrip] = useState(null);
 
   const showToast = (message) => {
     setToastMessage(message);
@@ -121,6 +126,7 @@ export function App() {
 
   const getPageTitle = (page) => {
     switch (page) {
+      case NAV_PAGES.HOME: return t('home_nav');
       case NAV_PAGES.JOURNEY: return t('commuter_dashboard');
       case NAV_PAGES.OVERVIEW: return t('operations_overview');
       case NAV_PAGES.ANALYTICS: return t('operator_dashboard');
@@ -128,6 +134,7 @@ export function App() {
       case NAV_PAGES.ROUTES: return t('bus_routes');
       case NAV_PAGES.ALERTS: return t('alerts');
       case NAV_PAGES.SETTINGS: return t('settings');
+      case NAV_PAGES.POLICIES: return t('policies_nav');
       case NAV_PAGES.HELP: return t('help_guide');
       case 'validation': return t('validation_proof');
       default: return 'MetroTransit';
@@ -178,6 +185,16 @@ export function App() {
         />
 
         <main id="main-content" role="main" style={{ flex: 1 }}>
+          {activePage === NAV_PAGES.HOME && (
+            <HomePage
+              onNavigate={handleNavigate}
+              onSelectProfile={handleSwitchProfile}
+              onPlanTrip={(orig, dest) => {
+                setInitialTrip({ origin: orig, destination: dest });
+                setActivePage(NAV_PAGES.JOURNEY);
+              }}
+            />
+          )}
           {activePage === NAV_PAGES.OVERVIEW && (
             <OverviewPage
               onNavigate={handleNavigate}
@@ -188,6 +205,8 @@ export function App() {
             <JourneyPlannerPage
               initialStop={searchedStop}
               onClearInitialStop={() => setSearchedStop(null)}
+              initialTrip={initialTrip}
+              onClearInitialTrip={() => setInitialTrip(null)}
             />
           )}
           {activePage === NAV_PAGES.LIVE_MAP && <LiveMapPage onNavigate={handleNavigate} />}
@@ -198,8 +217,11 @@ export function App() {
             />
           )}
           {activePage === NAV_PAGES.ALERTS && <AlertsPage />}
-          {activePage === NAV_PAGES.SETTINGS && <SettingsPage onShowToast={showToast} />}
-          {activePage === NAV_PAGES.HELP && <HelpPage />}
+          {activePage === NAV_PAGES.SETTINGS && (
+            <SettingsPage onShowToast={showToast} onNavigate={handleNavigate} />
+          )}
+          {activePage === NAV_PAGES.POLICIES && <PoliciesPage onNavigate={handleNavigate} />}
+          {activePage === NAV_PAGES.HELP && <HelpPage onNavigate={handleNavigate} />}
         </main>
       </div>
 

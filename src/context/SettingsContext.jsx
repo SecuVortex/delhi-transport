@@ -10,6 +10,10 @@ const DEFAULT_SETTINGS = {
   timeFormat: '12h', // '12h' | '24h'
   textScale: 'normal', // 'normal' | 'large' | 'xlarge'
   highContrast: false,
+  reduceMotion: false,
+  preferDirect: true,
+  stepFreeOnly: false,
+  walkingSpeed: 'standard', // 'relaxed' | 'standard' | 'brisk'
   notifications: {
     crowdingSurgeAlerts: true,
     departureReminders: true,
@@ -72,7 +76,7 @@ export function SettingsProvider({ children }) {
     }
   }, [settings.theme]);
 
-  // Synchronize Language, RTL direction for Urdu, Text Scale (A-/A/A+), and High Contrast
+  // Synchronize Language, RTL direction for Urdu, Text Scale, High Contrast, and Reduce Motion
   useEffect(() => {
     const lang = settings.language || 'en';
     document.documentElement.lang = lang;
@@ -81,15 +85,23 @@ export function SettingsProvider({ children }) {
     document.documentElement.classList.remove('text-scale-normal', 'text-scale-large', 'text-scale-xlarge');
     const scale = settings.textScale || 'normal';
     document.documentElement.classList.add(`text-scale-${scale}`);
+    const zoomFactor = scale === 'xlarge' ? '1.22' : scale === 'large' ? '1.11' : '1';
+    document.documentElement.style.setProperty('--font-zoom', zoomFactor);
     document.documentElement.style.fontSize =
-      scale === 'xlarge' ? '18px' : scale === 'large' ? '16px' : '14px';
+      scale === 'xlarge' ? '17px' : scale === 'large' ? '15.5px' : '14px';
 
     if (settings.highContrast) {
       document.documentElement.classList.add('high-contrast');
     } else {
       document.documentElement.classList.remove('high-contrast');
     }
-  }, [settings.language, settings.textScale, settings.highContrast]);
+
+    if (settings.reduceMotion) {
+      document.documentElement.classList.add('reduce-motion');
+    } else {
+      document.documentElement.classList.remove('reduce-motion');
+    }
+  }, [settings.language, settings.textScale, settings.highContrast, settings.reduceMotion]);
 
   // Persist settings to localStorage
   useEffect(() => {
@@ -148,6 +160,22 @@ export function SettingsProvider({ children }) {
     setSettings((prev) => ({ ...prev, highContrast: Boolean(highContrast) }));
   }, []);
 
+  const setReduceMotion = useCallback((reduceMotion) => {
+    setSettings((prev) => ({ ...prev, reduceMotion: Boolean(reduceMotion) }));
+  }, []);
+
+  const setPreferDirect = useCallback((preferDirect) => {
+    setSettings((prev) => ({ ...prev, preferDirect: Boolean(preferDirect) }));
+  }, []);
+
+  const setStepFreeOnly = useCallback((stepFreeOnly) => {
+    setSettings((prev) => ({ ...prev, stepFreeOnly: Boolean(stepFreeOnly) }));
+  }, []);
+
+  const setWalkingSpeed = useCallback((walkingSpeed) => {
+    setSettings((prev) => ({ ...prev, walkingSpeed }));
+  }, []);
+
   const updateNotification = useCallback((key, value) => {
     setSettings((prev) => ({
       ...prev,
@@ -202,6 +230,10 @@ export function SettingsProvider({ children }) {
     timeFormat: settings.timeFormat,
     textScale: settings.textScale || 'normal',
     highContrast: Boolean(settings.highContrast),
+    reduceMotion: Boolean(settings.reduceMotion),
+    preferDirect: settings.preferDirect !== false,
+    stepFreeOnly: Boolean(settings.stepFreeOnly),
+    walkingSpeed: settings.walkingSpeed || 'standard',
     notifications: settings.notifications,
     t,
     formatTime,
@@ -213,6 +245,10 @@ export function SettingsProvider({ children }) {
     setTextScale,
     stepTextScale,
     setHighContrast,
+    setReduceMotion,
+    setPreferDirect,
+    setStepFreeOnly,
+    setWalkingSpeed,
     updateNotification,
     resetSettings,
     triggerTestNotification
@@ -236,6 +272,10 @@ export function useSettings() {
       timeFormat: '12h',
       textScale: 'normal',
       highContrast: false,
+      reduceMotion: false,
+      preferDirect: true,
+      stepFreeOnly: false,
+      walkingSpeed: 'standard',
       notifications: DEFAULT_SETTINGS.notifications,
       t: (k) => k,
       formatTime: (t) => t,
@@ -247,6 +287,10 @@ export function useSettings() {
       setTextScale: () => {},
       stepTextScale: () => {},
       setHighContrast: () => {},
+      setReduceMotion: () => {},
+      setPreferDirect: () => {},
+      setStepFreeOnly: () => {},
+      setWalkingSpeed: () => {},
       updateNotification: () => {},
       resetSettings: () => {},
       triggerTestNotification: () => {}

@@ -105,7 +105,7 @@ export function Header({
           </svg>
         </button>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }} onClick={() => onNavigate && onNavigate('journey')}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }} onClick={() => onNavigate && onNavigate('home')}>
           <RunningBusLogo size={22} />
           <span
             style={{

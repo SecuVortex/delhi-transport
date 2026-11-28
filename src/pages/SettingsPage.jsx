@@ -8,7 +8,7 @@ import { TermsModal, PrivacyModal } from '../components/common/LegalModals.jsx';
  * Platform Preferences & Settings Page Component
  * Connects directly to SettingsContext with live persistence across both profiles.
  */
-export function SettingsPage({ onShowToast }) {
+export function SettingsPage({ onShowToast, onNavigate }) {
   const {
     theme,
     setTheme,
@@ -20,6 +20,14 @@ export function SettingsPage({ onShowToast }) {
     setTextScale,
     highContrast,
     setHighContrast,
+    reduceMotion,
+    setReduceMotion,
+    preferDirect,
+    setPreferDirect,
+    stepFreeOnly,
+    setStepFreeOnly,
+    walkingSpeed,
+    setWalkingSpeed,
     notifications,
     updateNotification,
     resetSettings,
@@ -37,7 +45,7 @@ export function SettingsPage({ onShowToast }) {
       localStorage.setItem('metrotransit_lang', language);
       localStorage.setItem('metrotransit_time_format', timeFormat);
       localStorage.setItem('metrotransit_notifications', JSON.stringify(notifications));
-    } catch {}
+    } catch { }
 
     setIsSaved(true);
     if (onShowToast) onShowToast(t('saved_success') || 'Configuration saved successfully!');
@@ -217,6 +225,120 @@ export function SettingsPage({ onShowToast }) {
                 />
                 <span className="toggle-slider" />
               </label>
+            </div>
+
+            {/* Reduce Motion */}
+            <div className="settings-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--border-line)' }}>
+              <div className="settings-text" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <span className="settings-title" style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)' }}>
+                  {t('reduce_motion_label')}
+                </span>
+                <span className="settings-desc" style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                  {t('reduce_motion_desc')}
+                </span>
+              </div>
+              <label className="toggle-switch">
+                <input
+                  type="checkbox"
+                  checked={reduceMotion}
+                  onChange={(e) => setReduceMotion(e.target.checked)}
+                />
+                <span className="toggle-slider" />
+              </label>
+            </div>
+          </div>
+
+          {/* 1B. Bus & Walking Preferences */}
+          <div className="settings-section">
+            <div className="ui-card-title" style={{ fontSize: '14px', fontWeight: 700, marginBottom: '4px', color: 'var(--text-primary)' }}>
+              {t('journey_prefs_section')}
+            </div>
+
+            <div className="settings-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--border-line)' }}>
+              <div className="settings-text" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <span className="settings-title" style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)' }}>
+                  {t('prefer_direct_label')}
+                </span>
+                <span className="settings-desc" style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                  {t('prefer_direct_desc')}
+                </span>
+              </div>
+              <label className="toggle-switch">
+                <input
+                  type="checkbox"
+                  checked={preferDirect}
+                  onChange={(e) => setPreferDirect(e.target.checked)}
+                />
+                <span className="toggle-slider" />
+              </label>
+            </div>
+
+            <div className="settings-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--border-line)' }}>
+              <div className="settings-text" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <span className="settings-title" style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)' }}>
+                  {t('step_free_label')}
+                </span>
+                <span className="settings-desc" style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                  {t('step_free_desc')}
+                </span>
+              </div>
+              <label className="toggle-switch">
+                <input
+                  type="checkbox"
+                  checked={stepFreeOnly}
+                  onChange={(e) => setStepFreeOnly(e.target.checked)}
+                />
+                <span className="toggle-slider" />
+              </label>
+            </div>
+
+            <div className="settings-row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', borderBottom: '1px solid var(--border-line)', flexWrap: 'wrap', gap: '10px' }}>
+              <div className="settings-text" style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                <span className="settings-title" style={{ fontWeight: 600, fontSize: '13px', color: 'var(--text-primary)' }}>
+                  {t('walking_speed_label')}
+                </span>
+                <span className="settings-desc" style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                  Adjust transfer and walking time estimates.
+                </span>
+              </div>
+              <div
+                style={{
+                  display: 'inline-flex',
+                  backgroundColor: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-line)',
+                  borderRadius: 'var(--btn-radius, 8px)',
+                  padding: '3px',
+                  gap: '3px'
+                }}
+              >
+                {[
+                  { id: 'relaxed', label: 'Relaxed (3 km/h)' },
+                  { id: 'standard', label: 'Standard (4.5 km/h)' },
+                  { id: 'brisk', label: 'Brisk (6 km/h)' }
+                ].map((opt) => {
+                  const isSelected = walkingSpeed === opt.id;
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      className="segmented-btn"
+                      onClick={() => setWalkingSpeed(opt.id)}
+                      style={{
+                        padding: '6px 10px',
+                        borderRadius: '6px',
+                        border: 'none',
+                        backgroundColor: isSelected ? 'var(--btn-bg)' : 'transparent',
+                        color: isSelected ? 'var(--btn-text)' : 'var(--text-muted)',
+                        fontSize: '11.5px',
+                        fontWeight: isSelected ? 700 : 500,
+                        cursor: 'pointer'
+                      }}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
@@ -509,6 +631,25 @@ export function SettingsPage({ onShowToast }) {
                   </svg>
                   <span>{t('privacy_policy')}</span>
                 </button>
+
+                {onNavigate && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigate('policies')}
+                    style={{
+                      padding: '6px 14px',
+                      borderRadius: 'var(--btn-radius, 8px)',
+                      border: '1px solid var(--border-line)',
+                      backgroundColor: 'var(--bg-card)',
+                      color: 'var(--text-primary)',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {t('policies_nav')}
+                  </button>
+                )}
               </div>
             </div>
           </div>

@@ -12,7 +12,7 @@ import { useSettings } from '../context/SettingsContext.jsx';
  * Journey Planner Page Component
  * Two-panel layout: route options and stop-by-stop guide on the left, numbered Leaflet map on the right.
  */
-export function JourneyPlannerPage({ initialStop, onClearInitialStop }) {
+export function JourneyPlannerPage({ initialStop, onClearInitialStop, initialTrip, onClearInitialTrip }) {
   const { t } = useSettings();
   const {
     origin,
@@ -53,11 +53,27 @@ export function JourneyPlannerPage({ initialStop, onClearInitialStop }) {
     }
   }, [initialStop, origin, setOrigin, setDestination, onClearInitialStop]);
 
+  // If a trip was started from the Home Hero quick search, populate and search immediately
+  useEffect(() => {
+    if (initialTrip && initialTrip.origin && initialTrip.destination) {
+      setOrigin(initialTrip.origin);
+      setDestination(initialTrip.destination);
+      executeSearch({ origin: initialTrip.origin, destination: initialTrip.destination });
+      if (onClearInitialTrip) onClearInitialTrip();
+    }
+  }, [initialTrip, setOrigin, setDestination, executeSearch, onClearInitialTrip]);
+
   const [showModelDrawer, setShowModelDrawer] = useState(false);
   const [selectedStretch, setSelectedStretch] = useState(null);
 
   const handlePrintItinerary = () => {
+    const prevTitle = document.title;
+    const safeName = (selectedRoute?.title || `${origin} to ${destination}`).replace(/[^a-zA-Z0-9\s-]/g, '').trim();
+    document.title = `MetroTransit - ${safeName}`;
     window.print();
+    setTimeout(() => {
+      document.title = prevTitle;
+    }, 500);
   };
 
   return (
@@ -66,91 +82,17 @@ export function JourneyPlannerPage({ initialStop, onClearInitialStop }) {
       subtitle={t('journey_planner_subtitle')}
       actions={
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setShowModelDrawer(!showModelDrawer)}
-            title="Configure operator crowding multiplier and bus capacity assumptions"
-          >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '4px' }}>
-              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
-            Model Parameters ({passMultiplier}x, {busSize})
-          </Button>
           <Button variant="secondary" size="sm" onClick={handlePrintItinerary}>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '4px' }}>
               <polyline points="6 9 6 2 18 2 18 9" />
               <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
               <rect width="12" height="8" x="6" y="14" />
             </svg>
-            Print Itinerary
+            {t('print_card_btn')}
           </Button>
         </div>
       }
     >
-      {/* Model Assumptions Panel (Operator Drawer) */}
-      {showModelDrawer && (
-        <div className="ui-card" style={{ padding: '16px', background: '#F8FAFC', border: '1px solid #CBD5E1', marginBottom: '16px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-            <div>
-              <span style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
-                Crowding Model Assumptions
-              </span>
-              <span style={{ fontSize: '12px', color: '#64748B', marginLeft: '8px' }}>
-                Live parameters forwarded to backend inference engine
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowModelDrawer(false)}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '16px', color: '#64748B' }}
-            >
-              &times;
-            </button>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
-                Passenger Multiplier: {passMultiplier}x
-              </label>
-              <input
-                type="range"
-                min="1.0"
-                max="1.4"
-                step="0.05"
-                value={passMultiplier}
-                onChange={(e) => setPassMultiplier(parseFloat(e.target.value))}
-                style={{ width: '100%' }}
-              />
-              <span style={{ fontSize: '11px', color: '#64748B' }}>
-                1.0x (base ticketing) to 1.4x (unregistered/passengers multiplier)
-              </span>
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, color: '#334155', marginBottom: '6px' }}>
-                Bus Capacity Profile
-              </label>
-              <select
-                className="form-select"
-                value={busSize}
-                onChange={(e) => setBusSize(e.target.value)}
-                style={{ width: '100%', fontSize: '12px' }}
-              >
-                <option value="auto">Auto (GTFS Route Capacity Default)</option>
-                <option value="12m">12m Standard Floor Bus (65 max capacity)</option>
-                <option value="9m">9m Midi Feeder Bus (42 max capacity)</option>
-              </select>
-              <span style={{ fontSize: '11px', color: '#64748B' }}>
-                Controls crowding denominator load ratio
-              </span>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Main Search Bar with Integrated Sort Bar */}
       <JourneySearch
         origin={origin}
