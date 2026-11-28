@@ -199,7 +199,7 @@ export function App() {
           )}
           {activePage === NAV_PAGES.ALERTS && <AlertsPage />}
           {activePage === NAV_PAGES.SETTINGS && <SettingsPage onShowToast={showToast} />}
-          {activePage === NAV_PAGES.HELP && <HelpPage />}
+          {activePage === NAV_PAGES.HELP && <HelpPage onNavigate={handleNavigate} />}
         </main>
       </div>
 
