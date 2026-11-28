@@ -3,12 +3,10 @@ import { useSettings } from '../../context/SettingsContext.jsx';
 import { RunningBusLogo } from '../common/RunningBusLogo.jsx';
 
 const COMMUTER_NAV_ITEMS = [
-  { id: 'home', key: 'home_nav', defaultLabel: 'Home', icon: 'Home' },
-  { id: 'journey', key: 'commuter_dashboard', defaultLabel: 'Journey Planner', icon: 'Route' },
+  { id: 'journey', key: 'commuter_dashboard', defaultLabel: 'Commuter Dashboard', icon: 'Route' },
   { id: 'live-map', key: 'live_route_map', defaultLabel: 'Live Route Map', icon: 'Map' },
   { id: 'routes', key: 'bus_routes', defaultLabel: 'Bus Routes', icon: 'Bus' },
-  { id: 'policies', key: 'policies_nav', defaultLabel: 'Policies & Terms', icon: 'FileText' },
-  { id: 'help', key: 'help_guide', defaultLabel: 'Help & Guide', icon: 'HelpCircle' },
+  { id: 'help', key: 'help_guide', defaultLabel: 'Help / Crowding Guide', icon: 'HelpCircle' },
   { id: 'settings', key: 'settings', defaultLabel: 'Settings', icon: 'Settings' }
 ];
 
@@ -17,7 +15,6 @@ const OPERATOR_NAV_ITEMS = [
   { id: 'overview', key: 'operations_overview', defaultLabel: 'Operations Overview', icon: 'LayoutDashboard' },
   { id: 'live-map', key: 'live_map', defaultLabel: 'Live Map', icon: 'Map' },
   { id: 'validation', key: 'validation_proof', defaultLabel: 'Validation & Proof', icon: 'ShieldCheck' },
-  { id: 'policies', key: 'policies_nav', defaultLabel: 'Policies & Terms', icon: 'FileText' },
   { id: 'settings', key: 'settings', defaultLabel: 'Settings', icon: 'Settings' }
 ];
 
@@ -76,7 +73,7 @@ export function Sidebar({
             <div className="sidebar-logo-info">
               <div className="sidebar-logo-text">MetroTransit</div>
               <div className="sidebar-logo-sub">
-                {activeProfile === 'operator' ? 'Operations Intelligence' : t('everyday_commuter')}
+                {activeProfile === 'operator' ? t('operations_intel') : t('everyday_commuter')}
               </div>
             </div>
           )}
@@ -290,24 +287,6 @@ export function Sidebar({
 }
 
 function NavIcon({ name }) {
-  if (name === 'Home') {
-    return (
-      <svg className="lucide" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-        <polyline points="9 22 9 12 15 12 15 22" />
-      </svg>
-    );
-  }
-  if (name === 'FileText') {
-    return (
-      <svg className="lucide" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-        <polyline points="14 2 14 8 20 8" />
-        <line x1="16" y1="13" x2="8" y2="13" />
-        <line x1="16" y1="17" x2="8" y2="17" />
-      </svg>
-    );
-  }
   if (name === 'LayoutDashboard') {
     return (
       <svg className="lucide" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2">

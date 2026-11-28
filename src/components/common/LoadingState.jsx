@@ -1,9 +1,12 @@
 import React from 'react';
+import { useSettings } from '../../context/SettingsContext.jsx';
 
 /**
  * Accessible Loading Indicator Component
  */
-export function LoadingState({ message = 'Loading transit data...' }) {
+export function LoadingState({ message }) {
+  const { t } = useSettings();
+  const displayMessage = message || t('loading_default');
   return (
     <div
       style={{
@@ -27,7 +30,7 @@ export function LoadingState({ message = 'Loading transit data...' }) {
       >
         <path d="M21 12a9 9 0 1 1-6.219-8.56" />
       </svg>
-      <span>{message}</span>
+      <span>{displayMessage}</span>
     </div>
   );
 }

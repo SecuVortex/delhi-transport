@@ -8,6 +8,7 @@ import { RankedBottlenecksTable } from '../components/operator/RankedBottlenecks
 import { ValidationProofModal } from '../components/operator/ValidationProofModal.jsx';
 import { OperatorKpiSkeleton } from '../components/common/Skeletons.jsx';
 import { getOperatorHotspots, getSystemHealth } from '../services/trafficService.js';
+import { useSettings } from '../context/SettingsContext.jsx';
 
 /**
  * Traffic Analytics & Operator Intelligence Page
@@ -18,6 +19,7 @@ import { getOperatorHotspots, getSystemHealth } from '../services/trafficService
  * 4. Ground Truth Validation modal wired to /api/v1/validation/summary
  */
 export function TrafficAnalyticsPage({ onOpenProofModal }) {
+  const { t } = useSettings();
   const [healthData, setHealthData] = useState({
     total_tickets: 2232041,
     db_ready: true,
@@ -130,8 +132,8 @@ export function TrafficAnalyticsPage({ onOpenProofModal }) {
 
   return (
     <PageLayout
-      title="Traffic & Crowding Analytics"
-      subtitle="Corridor heatmap tables, stretch-level hotspots, and dynamic capacity assumptions grounded in DuckDB."
+      title={t('traffic_analytics_title')}
+      subtitle={t('traffic_analytics_subtitle')}
       actions={
         <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
           <Button
@@ -148,7 +150,7 @@ export function TrafficAnalyticsPage({ onOpenProofModal }) {
               <line x1="20" y1="21" x2="20" y2="16" />
               <line x1="20" y1="12" x2="20" y2="3" />
             </svg>
-            Model Assumptions ({passMultiplier}x, {busSize})
+            {t('model_assumptions')} ({passMultiplier}x, {busSize})
           </Button>
 
           <Button
@@ -160,7 +162,7 @@ export function TrafficAnalyticsPage({ onOpenProofModal }) {
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563EB" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: '4px' }}>
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
             </svg>
-            Validation & Proof
+            {t('validation_proof')}
           </Button>
         </div>
       }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useSettings } from '../../context/SettingsContext.jsx';
 
 /**
  * 4 Live KPI Cards for Operator Dashboard
@@ -17,6 +18,7 @@ export function OperatorKpiStrip({
   validationSummary = null,
   onOpenProofModal
 }) {
+  const { t } = useSettings();
   const formattedTickets = totalTickets ? Number(totalTickets).toLocaleString() : '2,232,041';
   const peakLoadPct = Math.round(peakLoadRatio * 100);
 
@@ -47,7 +49,7 @@ export function OperatorKpiStrip({
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
           <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-            Total Tickets Analyzed
+            {t('total_tickets_analyzed')}
           </span>
           <span
             style={{
@@ -70,9 +72,9 @@ export function OperatorKpiStrip({
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="20 6 9 17 4 12" />
             </svg>
-            100% Ground Truth
+            {t('ground_truth_100')}
           </span>
-          <span style={{ color: 'var(--text-muted)' }}>• October 2026 ETM</span>
+          <span style={{ color: 'var(--text-muted)' }}>• {t('oct_etm')}</span>
         </div>
       </div>
 
@@ -89,7 +91,7 @@ export function OperatorKpiStrip({
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
           <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-            Ranked Bottlenecks
+            {t('ranked_bottlenecks')}
           </span>
           <span
             style={{
@@ -101,15 +103,15 @@ export function OperatorKpiStrip({
               fontWeight: 700
             }}
           >
-            Live Hotspots
+            {t('live_hotspots')}
           </span>
         </div>
         <div style={{ fontSize: '26px', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em', lineHeight: 1.1 }} className="tabular-nums">
-          {hotspotsCount} <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-muted)' }}>critical stretches</span>
+          {hotspotsCount} <span style={{ fontSize: '14px', fontWeight: 500, color: 'var(--text-muted)' }}>{t('critical_stretches')}</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', fontSize: '11.5px' }}>
-          <span style={{ color: '#D97706', fontWeight: 600 }}>Active Peak Stretches</span>
-          <span style={{ color: 'var(--text-muted)' }}>• Ranked by Load Ratio</span>
+          <span style={{ color: '#D97706', fontWeight: 600 }}>{t('active_peak_stretches')}</span>
+          <span style={{ color: 'var(--text-muted)' }}>• {t('ranked_by_load')}</span>
         </div>
       </div>
 
@@ -126,7 +128,7 @@ export function OperatorKpiStrip({
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
           <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-            Peak Stretch Load
+            {t('peak_stretch_load')}
           </span>
           <span
             style={{
@@ -151,11 +153,11 @@ export function OperatorKpiStrip({
             lineHeight: 1.1
           }}
         >
-          {peakLoadPct}% <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-muted)' }}>Peak Capacity</span>
+          {peakLoadPct}% <span style={{ fontSize: '13px', fontWeight: 500, color: 'var(--text-muted)' }}>{t('peak_capacity')}</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', fontSize: '11.5px' }}>
-          <span style={{ color: '#DC2626', fontWeight: 700 }}>+3-6 Buses/hr</span>
-          <span style={{ color: 'var(--text-muted)' }}>needed on top corridors</span>
+          <span style={{ color: '#DC2626', fontWeight: 700 }}>+3-6 {t('buses_hr_unit')}</span>
+          <span style={{ color: 'var(--text-muted)' }}>{t('needed_top_corridors')}</span>
         </div>
       </div>
 
@@ -175,7 +177,7 @@ export function OperatorKpiStrip({
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
           <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-            Ground Truth Dataset
+            {t('ground_truth_dataset')}
           </span>
           <span
             style={{
@@ -191,11 +193,11 @@ export function OperatorKpiStrip({
           </span>
         </div>
         <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em', lineHeight: 1.2 }}>
-          {validationSummary?.total_tickets ? `${(validationSummary.total_tickets / 1000000).toFixed(2)}M Verified Tickets` : '2.23M Verified Tickets'}
+          {validationSummary?.total_tickets ? `${(validationSummary.total_tickets / 1000000).toFixed(2)}M ${t('verified_tickets')}` : `2.23M ${t('verified_tickets')}`}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '8px', fontSize: '11.5px' }}>
           <span style={{ color: '#16A34A', fontWeight: 700 }}>
-            {validationSummary?.day_type_breakdown ? `${validationSummary.day_type_breakdown.weekday + validationSummary.day_type_breakdown.weekend} Day Profiles` : '744 Day Profiles'}
+            {validationSummary?.day_type_breakdown ? `${validationSummary.day_type_breakdown.weekday + validationSummary.day_type_breakdown.weekend} ${t('day_profiles')}` : `744 ${t('day_profiles')}`}
           </span>
           <span style={{ color: 'var(--text-muted)' }}>
             • Oct 1 - Oct 31 ETM Ground Truth

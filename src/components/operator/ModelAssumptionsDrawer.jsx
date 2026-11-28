@@ -25,7 +25,7 @@ export function ModelAssumptionsDrawer({
   onResetDefaults,
   isLoading
 }) {
-  const { formatTime } = useSettings();
+  const { formatTime, t } = useSettings();
   if (!isOpen) return null;
 
   return (
@@ -64,12 +64,12 @@ export function ModelAssumptionsDrawer({
               </svg>
             </span>
             <span style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              Operational Model Assumptions &amp; Scenario Simulator
+              {t('model_assumptions')}
             </span>
             {isLoading && (
               <span style={{ fontSize: '11.5px', color: '#3B82F6', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
                 <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#3B82F6', animation: 'pulse 1s infinite' }} />
-                Recalculating corridor bottlenecks in DuckDB...
+                {t('recalculating_duckdb')}
               </span>
             )}
           </div>
@@ -89,7 +89,7 @@ export function ModelAssumptionsDrawer({
               }}
               title="Reset parameters to DTC baseline (1.2x, Auto)"
             >
-              Reset Defaults
+              {t('reset_defaults')}
             </button>
             <button
               type="button"
@@ -123,7 +123,7 @@ export function ModelAssumptionsDrawer({
           <div style={{ background: 'var(--bg-subtle)', padding: '14px 16px', borderRadius: 'var(--card-radius, 12px)', border: '1px solid var(--border-line)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
               <label htmlFor="pass-multiplier-slider" style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                Passenger Multiplier:
+                {t('pass_multiplier')}:
               </label>
               <span
                 className="tabular-nums"
@@ -151,12 +151,12 @@ export function ModelAssumptionsDrawer({
               style={{ width: '100%', cursor: 'pointer', margin: '6px 0' }}
             />
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10.5px', color: 'var(--text-muted)' }}>
-              <span>1.0x (Raw Tickets)</span>
-              <span>1.2x (DTC Standard)</span>
-              <span>1.4x (High Surge)</span>
+              <span>{t('raw_tickets_label')}</span>
+              <span>{t('dtc_standard_label')}</span>
+              <span>{t('high_surge_label')}</span>
             </div>
             <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '8px', lineHeight: 1.4 }}>
-              Scales ticketed boardings to account for Pink Pass holders, student passes, and un-ticketed transfers.
+              {t('pass_multiplier_desc')}
             </div>
           </div>
 
@@ -164,7 +164,7 @@ export function ModelAssumptionsDrawer({
           <div style={{ background: 'var(--bg-subtle)', padding: '14px 16px', borderRadius: 'var(--card-radius, 12px)', border: '1px solid var(--border-line)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
               <label htmlFor="bus-size-select" style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                Fleet Composition / Vehicle Size:
+                {t('bus_capacity')}:
               </label>
               <span
                 style={{
@@ -208,7 +208,7 @@ export function ModelAssumptionsDrawer({
           {/* 3. Operational Day Type & Peak Window */}
           <div style={{ background: 'var(--bg-subtle)', padding: '14px 16px', borderRadius: 'var(--card-radius, 12px)', border: '1px solid var(--border-line)' }}>
             <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '8px' }}>
-              Service Day &amp; Observation Window:
+              {t('service_day_window')}
             </div>
             <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
               <button
@@ -227,7 +227,7 @@ export function ModelAssumptionsDrawer({
                   transition: 'all 120ms ease'
                 }}
               >
-                Weekday Pattern
+                {t('weekday_pattern')}
               </button>
               <button
                 type="button"
@@ -245,7 +245,7 @@ export function ModelAssumptionsDrawer({
                   transition: 'all 120ms ease'
                 }}
               >
-                Weekend Pattern
+                {t('weekend_pattern')}
               </button>
             </div>
             <div style={{ display: 'flex', gap: '6px' }}>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { RouteResult } from './RouteResult.jsx';
 import { RouteCardSkeleton } from '../common/Skeletons.jsx';
+import { useSettings } from '../../context/SettingsContext.jsx';
 
 /**
  * RouteList Component
@@ -15,6 +16,7 @@ export function RouteList({
   loading = false,
   priority = 'fastest'
 }) {
+  const { t } = useSettings();
   // 1. Loading State: ONLY show while loading is true (Monochrome Shimmer Skeletons)
   if (loading) {
     return <RouteCardSkeleton count={3} />;
@@ -56,10 +58,10 @@ export function RouteList({
           </svg>
         </div>
         <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
-          No Route Options Found
+          {t('no_routes_found')}
         </div>
         <div style={{ fontSize: '12.5px', color: 'var(--text-muted)', maxWidth: '320px', lineHeight: 1.45 }}>
-          No direct buses match the requested origin and destination. Try searching different nearby stops or check specific route numbers below.
+          {t('no_routes_desc')}
         </div>
       </div>
     );
@@ -68,10 +70,10 @@ export function RouteList({
   // 3. Populated Routes State: "X Route Options Found"
   const priorityLabel =
     priority === 'least_crowded' || priority === 'comfortable'
-      ? 'Least Crowded'
+      ? t('least_crowded')
       : priority === 'leave_later' || priority === 'later'
-        ? 'Leave Later'
-        : 'Fastest';
+        ? t('leave_later')
+        : t('fastest');
 
   return (
     <div className="route-options-list">
@@ -85,10 +87,10 @@ export function RouteList({
         }}
       >
         <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
-          {routes.length} Route Option{routes.length > 1 ? 's' : ''} Found
+          {routes.length} {routes.length > 1 ? t('route_options_found') : t('route_option_found')}
         </span>
         <span style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: 500 }}>
-          Sorted by: <strong style={{ color: 'var(--text-primary)' }}>{priorityLabel}</strong>
+          {t('sorted_by')} <strong style={{ color: 'var(--text-primary)' }}>{priorityLabel}</strong>
         </span>
       </div>
 

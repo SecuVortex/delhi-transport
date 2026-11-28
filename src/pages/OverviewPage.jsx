@@ -4,6 +4,7 @@ import { Button } from '../components/common/Button.jsx';
 import { OverviewMetrics } from '../components/dashboard/OverviewMetrics.jsx';
 import { DelhiLeafletMap } from '../components/map/DelhiLeafletMap.jsx';
 import { getSystemHealth, getCrowdingHeatmap } from '../services/trafficService.js';
+import { useSettings } from '../context/SettingsContext.jsx';
 
 /**
  * Overview Dashboard Page
@@ -11,6 +12,12 @@ import { getSystemHealth, getCrowdingHeatmap } from '../services/trafficService.
  * interactive Delhi corridor preview, and top passenger volume routes.
  */
 export function OverviewPage({ onNavigate, onOpenProofModal }) {
+  const { t } = useSettings();
+  const [origin, setOrigin] = useState('S J Hospital');
+  const [destination, setDestination] = useState('South Extension 1');
+  const [date, setDate] = useState('2026-11-22');
+  const [time, setTime] = useState('08:00');
+
   const [healthData, setHealthData] = useState({
     total_tickets: 2232041,
     db_ready: true,
@@ -43,13 +50,24 @@ export function OverviewPage({ onNavigate, onOpenProofModal }) {
     };
   }, []);
 
+  const handleSwap = () => {
+    setOrigin(destination);
+    setDestination(origin);
+  };
+
+  const handleSearch = () => {
+    if (onNavigate) {
+      onNavigate('journey');
+    }
+  };
+
   // Top 5 busiest routes by passenger count from live heatmap
   const topCorridors = heatmapRoutes.slice(0, 5);
 
   return (
     <PageLayout
-      title="Operations Overview"
-      subtitle="Delhi bus crowding & corridor analytics"
+      title={t('operations_overview')}
+      subtitle={t('operations_overview_subtitle')}
       actions={
         <>
           <Button variant="secondary" size="sm" onClick={() => onNavigate('analytics')}>
@@ -58,14 +76,14 @@ export function OverviewPage({ onNavigate, onOpenProofModal }) {
               <path d="M12 20V4" />
               <path d="M6 20v-6" />
             </svg>
-            Corridors
+            {t('corridors_btn')}
           </Button>
           {onOpenProofModal && (
             <Button variant="secondary" size="sm" onClick={onOpenProofModal}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" style={{ marginRight: '4px' }}>
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
               </svg>
-              Validation
+              {t('validation_btn')}
             </Button>
           )}
           <Button variant="primary" size="sm" onClick={() => onNavigate('journey')}>
@@ -73,11 +91,83 @@ export function OverviewPage({ onNavigate, onOpenProofModal }) {
               <circle cx="11" cy="11" r="8" />
               <path d="m21 21-4.3-4.3" />
             </svg>
-            Plan Trip
+            {t('plan_trip_btn')}
           </Button>
         </>
       }
     >
+      {/* Quick Journey Search Box */}
+      <div className="ui-card" style={{ padding: '16px' }}>
+        <div style={{ fontSize: '13.5px', fontWeight: 600, marginBottom: '12px', color: 'var(--color-text)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="6" cy="19" r="3" />
+            <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" />
+            <circle cx="18" cy="5" r="3" />
+          </svg>
+          <span>{t('quick_lookup_title')}</span>
+        </div>
+
+        <div className="quick-search-box">
+          <div className="form-group" style={{ flex: 1.2 }}>
+            <label className="form-label" htmlFor="overview-origin">
+              {t('origin')}
+            </label>
+            <input
+              id="overview-origin"
+              type="text"
+              className="form-input"
+              value={origin}
+              onChange={(e) => setOrigin(e.target.value)}
+              placeholder="e.g. Anand Vihar..."
+            />
+          </div>
+
+          <button
+            type="button"
+            className="swap-btn"
+            onClick={handleSwap}
+            aria-label="Swap starting location and destination"
+            title="Swap locations"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
+              <path d="m7 15 5 5 5-5" />
+              <path d="m7 9 5-5 5 5" />
+            </svg>
+          </button>
+
+          <div className="form-group" style={{ flex: 1.2 }}>
+            <label className="form-label" htmlFor="overview-dest">
+              {t('destination')}
+            </label>
+            <input
+              id="overview-dest"
+              type="text"
+              className="form-input"
+              value={destination}
+              onChange={(e) => setDestination(e.target.value)}
+              placeholder="e.g. Connaught Place..."
+            />
+          </div>
+
+          <div className="form-group" style={{ flex: 0.8 }}>
+            <label className="form-label" htmlFor="overview-time">
+              {t('departure_time')} (IST)
+            </label>
+            <input
+              id="overview-time"
+              type="time"
+              className="form-input"
+              value={time}
+              onChange={(e) => setTime(e.target.value)}
+            />
+          </div>
+
+          <Button onClick={handleSearch} style={{ height: '38px', alignSelf: 'flex-end', minWidth: '120px' }}>
+            {t('find_routes')}
+          </Button>
+        </div>
+      </div>
+
       {/* Structured Metrics Row from Live Backend */}
       <OverviewMetrics
         totalTickets={healthData.total_tickets}

@@ -4,12 +4,14 @@ import { Button } from '../components/common/Button.jsx';
 import { Modal } from '../components/common/Modal.jsx';
 import { StatusIndicator } from '../components/common/StatusIndicator.jsx';
 import { getTrafficAlerts } from '../services/trafficService.js';
+import { useSettings } from '../context/SettingsContext.jsx';
 
 /**
  * Service Alerts & Incidents Page Component
  * Connects directly to live traffic intelligence service and high-congestion stretches.
  */
 export function AlertsPage() {
+  const { t } = useSettings();
   const [alerts, setAlerts] = useState([]);
   const [filter, setFilter] = useState('all');
   const [activeAlert, setActiveAlert] = useState(null);
@@ -40,11 +42,11 @@ export function AlertsPage() {
 
   return (
     <PageLayout
-      title="Service Alerts & Incidents"
-      subtitle="Track road closures, construction detours, weather conditions, and transit delays."
+      title={t('alerts_title')}
+      subtitle={t('alerts_subtitle')}
       actions={
         <Button variant="secondary" size="sm" onClick={fetchAlerts} disabled={loading}>
-          {loading ? 'Refreshing...' : 'Refresh Alerts'}
+          {loading ? t('refreshing_label') : t('refresh_alerts')}
         </Button>
       }
     >
@@ -56,28 +58,28 @@ export function AlertsPage() {
             className={`tab-btn ${filter === 'all' ? 'active' : ''}`}
             onClick={() => setFilter('all')}
           >
-            All Incidents ({alerts.length})
+            {t('all_incidents')} ({alerts.length})
           </button>
           <button
             type="button"
             className={`tab-btn ${filter === 'severe' ? 'active' : ''}`}
             onClick={() => setFilter('severe')}
           >
-            Severe ({severeCount})
+            {t('severe_label')} ({severeCount})
           </button>
           <button
             type="button"
             className={`tab-btn ${filter === 'moderate' ? 'active' : ''}`}
             onClick={() => setFilter('moderate')}
           >
-            Moderate ({moderateCount})
+            {t('moderate_label')} ({moderateCount})
           </button>
           <button
             type="button"
             className={`tab-btn ${filter === 'advisory' ? 'active' : ''}`}
             onClick={() => setFilter('advisory')}
           >
-            Advisories ({advisoryCount})
+            {t('advisories_label')} ({advisoryCount})
           </button>
         </div>
       </div>

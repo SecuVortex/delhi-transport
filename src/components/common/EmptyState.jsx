@@ -1,10 +1,14 @@
 import React from 'react';
+import { useSettings } from '../../context/SettingsContext.jsx';
 
 /**
  * Functional Empty State Component
  * Clean and professional, zero unnecessary decorative illustrations.
  */
-export function EmptyState({ title = 'No results found', description = 'Try adjusting your search criteria or filters.' }) {
+export function EmptyState({ title, description }) {
+  const { t } = useSettings();
+  const displayTitle = title || t('empty_title_default');
+  const displayDesc = description || t('empty_desc_default');
   return (
     <div
       style={{
@@ -20,10 +24,10 @@ export function EmptyState({ title = 'No results found', description = 'Try adju
       }}
     >
       <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--color-text)' }}>
-        {title}
+        {displayTitle}
       </div>
       <div style={{ fontSize: '12.5px', color: 'var(--color-text-secondary)', maxWidth: '360px' }}>
-        {description}
+        {displayDesc}
       </div>
     </div>
   );

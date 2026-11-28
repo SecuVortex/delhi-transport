@@ -3,12 +3,14 @@ import { PageLayout } from '../components/layout/PageLayout.jsx';
 import { Button } from '../components/common/Button.jsx';
 import { StatusIndicator } from '../components/common/StatusIndicator.jsx';
 import { getBusRoutes } from '../services/busService.js';
+import { useSettings } from '../context/SettingsContext.jsx';
 
 /**
  * Bus Routes Directory Page Component
  * Shows Delhi bus routes dynamically populated from live /crowding/heatmap.
  */
 export function BusRoutesPage({ onNavigate }) {
+  const { t } = useSettings();
   const [routes, setRoutes] = useState([]);
   const [selectedRouteId, setSelectedRouteId] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -55,8 +57,8 @@ export function BusRoutesPage({ onNavigate }) {
 
   return (
     <PageLayout
-      title="Bus Routes Directory"
-      subtitle="Delhi transit lines, corridor alignments, operational frequencies, and stop sequences."
+      title={t('bus_routes_title')}
+      subtitle={t('bus_routes_subtitle')}
     >
       {/* Filter Toolbar */}
       <div className="ui-card" style={{ padding: '14px 16px' }}>
@@ -79,13 +81,13 @@ export function BusRoutesPage({ onNavigate }) {
               className="search-input"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search route number or stop..."
+              placeholder={t('search_route_placeholder')}
             />
           </div>
 
           <div className="form-group" style={{ flexDirection: 'row', alignItems: 'center', gap: '8px' }}>
             <label className="form-label" htmlFor="sort-routes" style={{ margin: 0 }}>
-              Sort:
+              {t('sort_label')}
             </label>
             <select
               id="sort-routes"
@@ -94,14 +96,14 @@ export function BusRoutesPage({ onNavigate }) {
               onChange={(e) => setSortBy(e.target.value)}
               style={{ height: '36px' }}
             >
-              <option value="number">Route Number</option>
-              <option value="duration">Travel Time</option>
+              <option value="number">{t('route_number_opt')}</option>
+              <option value="duration">{t('travel_time_opt')}</option>
             </select>
           </div>
 
           {loading && (
             <span style={{ fontSize: '12px', color: '#64748B' }}>
-              Querying backend routes...
+              {t('querying_routes')}
             </span>
           )}
         </div>

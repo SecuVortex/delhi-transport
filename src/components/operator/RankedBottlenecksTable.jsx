@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useSettings } from '../../context/SettingsContext.jsx';
 
 /**
  * Ranked Bottleneck Stretches Table
@@ -13,6 +14,7 @@ export function RankedBottlenecksTable({
   passMultiplier = 1.2,
   isLoading = false
 }) {
+  const { t } = useSettings();
   const [filterText, setFilterText] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL'); // 'ALL' | 'RED' | 'AMBER' | 'GREEN'
 
@@ -103,7 +105,7 @@ export function RankedBottlenecksTable({
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <h2 style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
-              Ranked Corridor Bottlenecks
+              {t('ranked_corridor_bottlenecks')}
             </h2>
             <span
               style={{
@@ -115,11 +117,11 @@ export function RankedBottlenecksTable({
                 fontWeight: 600
               }}
             >
-              {filtered.length} Stretches
+              {filtered.length} {t('stretches_count')}
             </span>
           </div>
           <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '2px' }}>
-            Click any row to pan &amp; zoom Leaflet map to that corridor stretch.
+            {t('click_row_zoom')}
           </div>
         </div>
 
@@ -129,7 +131,7 @@ export function RankedBottlenecksTable({
           <div style={{ display: 'flex', gap: '3px', background: 'var(--bg-card)', padding: '2px', borderRadius: '8px', border: '1px solid var(--border-line)' }}>
             {['ALL', 'RED', 'AMBER', 'GREEN'].map((st) => {
               const isActive = statusFilter === st;
-              const label = st === 'ALL' ? 'All' : st === 'RED' ? 'Crowded' : st === 'AMBER' ? 'Moderate' : 'Low';
+              const label = st === 'ALL' ? t('filter_all') : st === 'RED' ? t('crowded') : st === 'AMBER' ? t('filter_moderate') : t('filter_low');
               return (
                 <button
                   key={st}
@@ -156,7 +158,7 @@ export function RankedBottlenecksTable({
           {/* Quick Search */}
           <input
             type="text"
-            placeholder="Filter route/stop..."
+            placeholder={t('filter_route_placeholder')}
             value={filterText}
             onChange={(e) => setFilterText(e.target.value)}
             style={{
@@ -179,13 +181,13 @@ export function RankedBottlenecksTable({
           <thead>
             <tr style={{ background: 'var(--bg-subtle)', color: 'var(--text-muted)', borderBottom: '1px solid var(--border-line)', position: 'sticky', top: 0, zIndex: 2 }}>
               <th style={{ padding: '10px 14px', fontWeight: 600, width: '45px' }}>#</th>
-              <th style={{ padding: '10px 14px', fontWeight: 600, width: '100px' }}>Route</th>
-              <th style={{ padding: '10px 14px', fontWeight: 600 }}>From Stop</th>
-              <th style={{ padding: '10px 14px', fontWeight: 600 }}>To Stop</th>
-              <th style={{ padding: '10px 14px', fontWeight: 600, width: '120px' }}>Peak Load</th>
-              <th style={{ padding: '10px 14px', fontWeight: 600, width: '130px' }}>Crowding Status</th>
-              <th style={{ padding: '10px 14px', fontWeight: 600, width: '130px' }}>Extra Buses/hr</th>
-              <th style={{ padding: '10px 14px', fontWeight: 600, textAlign: 'center', width: '90px' }}>Map Action</th>
+              <th style={{ padding: '10px 14px', fontWeight: 600, width: '100px' }}>{t('route_col')}</th>
+              <th style={{ padding: '10px 14px', fontWeight: 600 }}>{t('origin')}</th>
+              <th style={{ padding: '10px 14px', fontWeight: 600 }}>{t('destination')}</th>
+              <th style={{ padding: '10px 14px', fontWeight: 600, width: '120px' }}>{t('peak_load_col')}</th>
+              <th style={{ padding: '10px 14px', fontWeight: 600, width: '130px' }}>{t('crowding_status_col')}</th>
+              <th style={{ padding: '10px 14px', fontWeight: 600, width: '130px' }}>{t('extra_buses_hr')}</th>
+              <th style={{ padding: '10px 14px', fontWeight: 600, textAlign: 'center', width: '90px' }}>{t('map_action_col')}</th>
             </tr>
           </thead>
           <tbody>
@@ -194,7 +196,7 @@ export function RankedBottlenecksTable({
                 <td colSpan="8" style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)' }}>
                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
                     <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#3B82F6', animation: 'ping 1s infinite' }} />
-                    Querying DuckDB corridor bottlenecks...
+                    {t('querying_bottlenecks')}
                   </div>
                 </td>
               </tr>
@@ -203,7 +205,7 @@ export function RankedBottlenecksTable({
             {!isLoading && filtered.length === 0 && (
               <tr>
                 <td colSpan="8" style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)' }}>
-                  No bottlenecks matching current filters.
+                  {t('no_bottlenecks_match')}
                 </td>
               </tr>
             )}
@@ -281,7 +283,7 @@ export function RankedBottlenecksTable({
                         background: badgeBg
                       }}
                     >
-                      {row.level === 'RED' ? 'Crowded (>95%)' : row.level === 'AMBER' ? 'Standing Room' : 'Seats Available'}
+                      {row.level === 'RED' ? `${t('crowded')} (>95%)` : row.level === 'AMBER' ? t('standing_room') : t('seats_available')}
                     </span>
                   </td>
                   <td style={{ padding: '10px 14px' }}>
@@ -295,7 +297,7 @@ export function RankedBottlenecksTable({
                         gap: '4px'
                       }}
                     >
-                      {row.extraBuses > 0 ? `+${row.extraBuses} buses/hr` : 'Adequate'}
+                      {row.extraBuses > 0 ? `+${row.extraBuses} ${t('buses_hr_unit')}` : t('adequate_label')}
                     </span>
                   </td>
                   <td style={{ padding: '10px 14px', textAlign: 'center' }}>
@@ -316,7 +318,7 @@ export function RankedBottlenecksTable({
                         cursor: 'pointer'
                       }}
                     >
-                      {isSelected ? 'Viewing' : 'Zoom Map'}
+                      {isSelected ? t('viewing_label') : t('zoom_map_label')}
                     </button>
                   </td>
                 </tr>

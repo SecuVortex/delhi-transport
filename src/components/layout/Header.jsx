@@ -105,7 +105,7 @@ export function Header({
           </svg>
         </button>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }} onClick={() => onNavigate && onNavigate('home')}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }} onClick={() => onNavigate && onNavigate('journey')}>
           <RunningBusLogo size={22} />
           <span
             style={{
@@ -236,7 +236,7 @@ export function Header({
             <path d="m21 21-4.3-4.3" />
           </svg>
           <span style={{ color: 'var(--text-primary)', fontWeight: 500 }} className="search-btn-label">
-            Search
+            {t('search_btn')}
           </span>
         </button>
 
@@ -279,49 +279,36 @@ export function Header({
           )}
         </button>
 
-        {/* 3-Language Switcher (EN | हिं | اردو) */}
-        <div
-          className="lang-pill-group"
-          role="group"
-          aria-label="Language switcher (English, Hindi, Urdu)"
+        {/* IRCTC-Style Single-Click Globe Language Toggle (English <-> Hindi) */}
+        <button
+          type="button"
+          className="lang-globe-toggle inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-sm font-medium"
+          onClick={() => setLanguage(language === 'hi' ? 'en' : 'hi')}
+          title={language === 'hi' ? 'Switch to English' : 'Switch to Hindi'}
+          aria-label={language === 'hi' ? 'Switch to English' : 'Switch to Hindi'}
           style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '2px',
             backgroundColor: 'var(--bg-subtle)',
             border: '1px solid var(--border-line)',
-            borderRadius: '999px',
-            padding: '2px 4px',
-            height: '32px'
+            color: 'var(--text-primary)',
+            height: '32px',
+            cursor: 'pointer',
+            whiteSpace: 'nowrap',
+            flexShrink: 0,
+            transition: 'transform 120ms ease, background-color 150ms ease'
           }}
+          onMouseDown={(e) => { e.currentTarget.style.transform = 'scale(0.97)'; }}
+          onMouseUp={(e) => { e.currentTarget.style.transform = 'scale(1)'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1)'; }}
         >
-          {[
-            { id: 'en', label: 'EN' },
-            { id: 'hi', label: 'हिं' },
-            { id: 'ur', label: 'اردو' }
-          ].map((item) => {
-            const active = language === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setLanguage(item.id)}
-                style={{
-                  border: 'none',
-                  borderRadius: '999px',
-                  padding: '3px 7px',
-                  fontSize: '11px',
-                  fontWeight: active ? 700 : 500,
-                  backgroundColor: active ? 'var(--btn-bg)' : 'transparent',
-                  color: active ? 'var(--btn-text)' : 'var(--text-muted)',
-                  cursor: 'pointer'
-                }}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="2" y1="12" x2="22" y2="12" />
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+          </svg>
+          <span style={{ fontSize: '12.5px', fontWeight: 600, lineHeight: 1 }}>
+            {language === 'hi' ? 'English' : 'हिन्दी'}
+          </span>
+        </button>
       </div>
 
       {/* Global Search Modal */}
