@@ -520,6 +520,15 @@ Documented in `src/styles/variables.css`:
   - Added `backend/tests/test_live_service.py` bringing total test suite to 17 automated tests (100% passing).
   - Production build built in 1.60s. 100% compliance audit verified (0 em dashes, 0 emojis).
 
+### Session Updates (2026-11-28)
+- `e824919`: Removed nested `<input>` and inner box borders in `JourneySearch.jsx` and `src/index.css`, removed `Recent Queries` drawer, and tightened spacing between search card, sort bar, and results.
+- `e6822a2`: Removed `DELHI HUBS:` chips and leftover divider from `JourneySearch.jsx`.
+- `8326a4d`: Overhauled DTC routing and numbered stop maps (`delhiCoordinates.js`, `delhiTransitCatalog.js`, `journeyService.js`, `busService.js`, `CommuterMap.jsx`, `mapConfig.js`, `OperatorBottleneckMap.jsx`, `TrafficAnalyticsPage.jsx`), added senior-friendly step-by-step guides with Web Speech audio (`RouteDetails.jsx`), EN/HI/UR translations (`i18n.js`, `SettingsContext.jsx`, `Header.jsx`), and `CitizenServicesModal.jsx`.
+- `1c9bcb7`: Fixed `@media print` and `#printable-itinerary-slip` in `RouteDetails.jsx` and `src/index.css`, deduplicated dashboard/result components, added GPU animations, real `text-scale-large`/`text-scale-xlarge` font scaling, mobile responsiveness rules, and Home/Policies scaffolding.
+- `c39d0dc`: Replaced header 3-pill switcher with IRCTC-style single-click Globe EN/HI toggle in `Header.jsx`, synced `document.documentElement.lang` and `localStorage`, and expanded full-site English <-> Hindi translations across `i18n.js`, `Sidebar.jsx`, `BottomNav.jsx`, `JourneyPlannerPage.jsx`, `JourneySearch.jsx`, `RouteList.jsx`, `RouteResult.jsx`, `OperatorKpiStrip.jsx`, `ModelAssumptionsDrawer.jsx`, `RankedBottlenecksTable.jsx`, `TrafficAnalyticsPage.jsx`, `OverviewPage.jsx`, `SettingsPage.jsx`, `BusRoutesPage.jsx`, `AlertsPage.jsx`, `HelpPage.jsx`, `EmptyState.jsx`, and `LoadingState.jsx`.
+- `383b3d2`: Removed `Model Parameters` and `Print Itinerary` buttons (and inline model drawer) from `JourneyPlannerPage.jsx` while keeping `ModelAssumptionsDrawer` intact in `TrafficAnalyticsPage.jsx`.
+- Policy Note: `MEMORY.md` must be updated on every code or configuration change.
+
 
 
 ---
