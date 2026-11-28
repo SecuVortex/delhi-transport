@@ -58,6 +58,31 @@ export function JourneyPlannerPage({ initialStop, onClearInitialStop }) {
     <PageLayout
       title={t('journey_planner_title')}
       subtitle={t('journey_planner_subtitle')}
+      actions={
+        <button
+          type="button"
+          onClick={() => window.print()}
+          title={t('print_card_btn')}
+          aria-label={t('print_card_btn')}
+          className="h-10 w-10 rounded-full flex items-center justify-center shrink-0 border border-[var(--border-line)] bg-[var(--bg-card)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] active:scale-95 transition-all"
+          style={{
+            width: '40px',
+            height: '40px',
+            borderRadius: '9999px',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+            cursor: 'pointer'
+          }}
+        >
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <polyline points="6 9 6 2 18 2 18 9" />
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+            <rect width="12" height="8" x="6" y="14" />
+          </svg>
+        </button>
+      }
     >
       {/* Main Search Bar with Integrated Sort Bar */}
       <JourneySearch

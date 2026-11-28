@@ -527,6 +527,7 @@ Documented in `src/styles/variables.css`:
 - `1c9bcb7`: Fixed `@media print` and `#printable-itinerary-slip` in `RouteDetails.jsx` and `src/index.css`, deduplicated dashboard/result components, added GPU animations, real `text-scale-large`/`text-scale-xlarge` font scaling, mobile responsiveness rules, and Home/Policies scaffolding.
 - `c39d0dc`: Replaced header 3-pill switcher with IRCTC-style single-click Globe EN/HI toggle in `Header.jsx`, synced `document.documentElement.lang` and `localStorage`, and expanded full-site English <-> Hindi translations across `i18n.js`, `Sidebar.jsx`, `BottomNav.jsx`, `JourneyPlannerPage.jsx`, `JourneySearch.jsx`, `RouteList.jsx`, `RouteResult.jsx`, `OperatorKpiStrip.jsx`, `ModelAssumptionsDrawer.jsx`, `RankedBottlenecksTable.jsx`, `TrafficAnalyticsPage.jsx`, `OverviewPage.jsx`, `SettingsPage.jsx`, `BusRoutesPage.jsx`, `AlertsPage.jsx`, `HelpPage.jsx`, `EmptyState.jsx`, and `LoadingState.jsx`.
 - `383b3d2`: Removed `Model Parameters` and `Print Itinerary` buttons (and inline model drawer) from `JourneyPlannerPage.jsx` while keeping `ModelAssumptionsDrawer` intact in `TrafficAnalyticsPage.jsx`.
+- Latest: Restored `Print Itinerary` in the top-right header of `JourneyPlannerPage.jsx` as a circular 40x40px icon-only button (`h-10 w-10 rounded-full`) with `t('print_card_btn')` tooltip/aria-label while keeping `Model Parameters` hidden.
 - Policy Note: `MEMORY.md` must be updated on every code or configuration change.
 
 
