@@ -57,14 +57,17 @@ export function Sidebar({
         className={`sidebar ${isCollapsed ? 'collapsed' : ''} ${isMobileOpen ? 'mobile-open' : ''}`}
         aria-label="Main Navigation"
       >
-        <div className="sidebar-header">
+        <div
+          className="sidebar-header flex justify-between items-center"
+          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+        >
           <div
             className="sidebar-logo"
             onClick={() => {
               onNavigate(activeProfile === 'operator' ? 'overview' : 'journey');
               if (isMobileOpen) onCloseMobile();
             }}
-            style={{ cursor: 'pointer' }}
+            style={{ cursor: 'pointer', minWidth: 0 }}
           >
             <div className="sidebar-logo-icon" style={{ backgroundColor: 'transparent', padding: 0 }}>
               <RunningBusLogo size={22} />
@@ -73,19 +76,38 @@ export function Sidebar({
               <div className="sidebar-logo-info">
                 <div className="sidebar-logo-text">MetroTransit</div>
                 <div className="sidebar-logo-sub">
-                  {activeProfile === 'operator' ? 'Operations Intelligence' : t('everyday_commuter')}
+                  {activeProfile === 'operator' ? t('operations_intel') : t('everyday_commuter')}
                 </div>
               </div>
             )}
           </div>
-          {!isCollapsed && (
-            <div className="sidebar-logo-info">
-              <div className="sidebar-logo-text">MetroTransit</div>
-              <div className="sidebar-logo-sub">
-                {activeProfile === 'operator' ? t('operations_intel') : t('everyday_commuter')}
-              </div>
-            </div>
-          )}
+
+          <button
+            type="button"
+            className="h-9 w-9 rounded-full flex items-center justify-center shrink-0 text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] active:scale-95 transition-all"
+            onClick={() => {
+              if (isMobileOpen && onCloseMobile) {
+                onCloseMobile();
+              } else if (onToggleCollapse) {
+                onToggleCollapse();
+              }
+            }}
+            aria-label="Close sidebar"
+            title="Close sidebar"
+            style={{
+              width: '36px',
+              height: '36px',
+              borderRadius: '9999px',
+              border: 'none',
+              background: 'transparent',
+              cursor: 'pointer'
+            }}
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
         </div>
 
         <div className="sidebar-content">
