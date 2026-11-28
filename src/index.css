@@ -441,17 +441,19 @@ button.btn-secondary:hover {
 
 /* 8. Leaflet Map Styling, Tile Seam Elimination & Dark Mode Tile Filter */
 .leaflet-container img,
-.leaflet-tile,
 .leaflet-tile-container img {
   max-width: none !important;
   max-height: none !important;
   border: 0 !important;
-  outline: 0 !important;
   box-shadow: none !important;
 }
 
 .leaflet-tile {
-  outline: none !important;
+  max-width: none !important;
+  max-height: none !important;
+  border: 0 !important;
+  outline: 1px solid transparent !important;
+  box-shadow: none !important;
   width: 256.8px !important;
   height: 256.8px !important;
   -webkit-backface-visibility: hidden;

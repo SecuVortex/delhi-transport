@@ -37,9 +37,18 @@ export function CommuterMap({
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const layerGroupRef = useRef(null);
+  const previewLayerRef = useRef(null);
   const stretchLayersRef = useRef({});
+  const polylineListRef = useRef([]);
   const stopMarkersRef = useRef({});
+  const stopPillRefs = useRef({});
+  const routeBoundsRef = useRef(null);
   const [isMapReady, setIsMapReady] = useState(false);
+
+  // Google Maps-style Route Preview Mode state
+  const [isPreviewActive, setIsPreviewActive] = useState(false);
+  const [previewIdx, setPreviewIdx] = useState(0);
+  const [isAutoPlaying, setIsAutoPlaying] = useState(false);
 
   // 1. Initialize Leaflet Map with keyless OSM + Esri toggle
   useEffect(() => {
@@ -57,7 +66,9 @@ export function CommuterMap({
       createTransitTileLayer(map);
 
       const layerGroup = L.layerGroup().addTo(map);
+      const previewLayer = L.layerGroup().addTo(map);
       layerGroupRef.current = layerGroup;
+      previewLayerRef.current = previewLayer;
       mapInstanceRef.current = map;
       setIsMapReady(true);
     }
@@ -100,6 +111,7 @@ export function CommuterMap({
       const activeStretches = (selectedRoute?.stretches && selectedRoute.stretches.length > 0)
         ? selectedRoute.stretches
         : (stretches && stretches.length > 0 ? stretches : []);
+      polylineListRef.current = [];
 
       // Case A: No route selected yet -> show Start (1) and End (2) along road
       if (!selectedRoute && activeStretches.length === 0) {
@@ -221,6 +233,16 @@ export function CommuterMap({
           poly: routePoly,
           bounds: L.latLngBounds([st.fromCoord, st.toCoord])
         };
+        polylineListRef.current.push({
+          idx,
+          fromName: st.from_stop_name,
+          toName: st.to_stop_name,
+          fromCoord: st.fromCoord,
+          toCoord: st.toCoord,
+          casingPoly,
+          routePoly,
+          legColor
+        });
         polylineMap.set(idx, { casingPoly, routePoly, stretchKey });
       });
 
@@ -276,7 +298,9 @@ export function CommuterMap({
 
       if (allRoutePoints.length > 1) {
         try {
-          map.fitBounds(L.latLngBounds(allRoutePoints), { padding: [55, 65], maxZoom: 15 });
+          const bounds = L.latLngBounds(allRoutePoints);
+          routeBoundsRef.current = bounds;
+          map.fitBounds(bounds, { padding: [55, 65], maxZoom: 15 });
         } catch {
           map.setView(oCoords, 13);
         }
@@ -306,7 +330,9 @@ export function CommuterMap({
 
         if (updatedPoints.length > 1) {
           try {
-            map.fitBounds(L.latLngBounds(updatedPoints), { padding: [55, 65], maxZoom: 15 });
+            const roadBounds = L.latLngBounds(updatedPoints);
+            routeBoundsRef.current = roadBounds;
+            map.fitBounds(roadBounds, { padding: [55, 65], maxZoom: 15 });
           } catch {}
         }
       } catch {
@@ -341,15 +367,165 @@ export function CommuterMap({
     }
   }, [selectedStretch]);
 
-  const handleFocusStop = (stopNumber) => {
+  // Reset Preview Mode when selected route changes
+  useEffect(() => {
+    setIsPreviewActive(false);
+    setIsAutoPlaying(false);
+    setPreviewIdx(0);
+    if (previewLayerRef.current) {
+      previewLayerRef.current.clearLayers();
+    }
+  }, [selectedRoute]);
+
+  // Auto-play timer (every 2.2s) in Route Preview Mode
+  useEffect(() => {
+    if (!isPreviewActive || !isAutoPlaying || stopTimeline.length < 2) return;
+    const timer = setInterval(() => {
+      setPreviewIdx((prev) => {
+        if (prev >= stopTimeline.length - 1) {
+          setIsAutoPlaying(false);
+          return prev;
+        }
+        return prev + 1;
+      });
+    }, 2200);
+    return () => clearInterval(timer);
+  }, [isPreviewActive, isAutoPlaying, stopTimeline.length]);
+
+  // Smooth Stop-by-Stop Glide, Pulse Marker, Directional Arrow & Active Stretch Highlight
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const previewLayer = previewLayerRef.current;
+    if (!map || !previewLayer) return;
+
+    previewLayer.clearLayers();
+
+    if (!isPreviewActive || stopTimeline.length === 0) {
+      // Restore normal stretch opacity/weight
+      polylineListRef.current.forEach((p) => {
+        try {
+          p.routePoly.setStyle({ opacity: 0.92, weight: 5.5 });
+          p.casingPoly.setStyle({ opacity: 0.85, weight: 8.5 });
+        } catch {}
+      });
+      return;
+    }
+
+    const clampedIdx = Math.max(0, Math.min(stopTimeline.length - 1, previewIdx));
+    const activeStop = stopTimeline[clampedIdx];
+    const entry = stopMarkersRef.current[activeStop.stopNumber];
+    const coord = entry?.coord || normalizeCoord(activeStop.coords, activeStop.stopName);
+
+    // 1. Smoothly glide map to active stop
+    try {
+      map.flyTo(coord, 15, { duration: 0.65 });
+    } catch {}
+
+    // 2. Pulse highlight ring around active stop
+    const legColor = LEG_COLORS[(activeStop.legIndex || 0) % LEG_COLORS.length];
+    const pulseRing = L.circleMarker(coord, {
+      radius: 18,
+      color: legColor,
+      weight: 3,
+      opacity: 0.85,
+      fillColor: legColor,
+      fillOpacity: 0.22
+    });
+    previewLayer.addLayer(pulseRing);
+
+    // 3. Highlight active stretch brighter than inactive stretches + directional arrow
+    const nextStop = stopTimeline[Math.min(stopTimeline.length - 1, clampedIdx + 1)];
+    const prevStop = stopTimeline[Math.max(0, clampedIdx - 1)];
+    const segFrom = clampedIdx < stopTimeline.length - 1 ? activeStop : prevStop;
+    const segTo = clampedIdx < stopTimeline.length - 1 ? nextStop : activeStop;
+
+    polylineListRef.current.forEach((p) => {
+      const isMatch =
+        (p.fromName && segFrom?.stopName && p.fromName.toLowerCase().includes(segFrom.stopName.toLowerCase())) ||
+        (p.toName && segTo?.stopName && p.toName.toLowerCase().includes(segTo.stopName.toLowerCase()));
+      try {
+        p.routePoly.setStyle({ opacity: isMatch ? 1 : 0.3, weight: isMatch ? 7 : 4 });
+        p.casingPoly.setStyle({ opacity: isMatch ? 0.95 : 0.25, weight: isMatch ? 10 : 6 });
+      } catch {}
+    });
+
+    if (segFrom && segTo && segFrom.stopNumber !== segTo.stopNumber) {
+      const c1 = stopMarkersRef.current[segFrom.stopNumber]?.coord || normalizeCoord(segFrom.coords, segFrom.stopName);
+      const c2 = stopMarkersRef.current[segTo.stopNumber]?.coord || normalizeCoord(segTo.coords, segTo.stopName);
+      const midLat = (c1[0] + c2[0]) / 2;
+      const midLng = (c1[1] + c2[1]) / 2;
+      const angleDeg = (Math.atan2(c2[1] - c1[1], c2[0] - c1[0]) * 180) / Math.PI;
+      const arrowIcon = L.divIcon({
+        className: 'preview-direction-arrow',
+        html: `<div style="transform: rotate(${angleDeg - 90}deg); width: 22px; height: 22px; border-radius: 50%; background: ${legColor}; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.35);">&rarr;</div>`,
+        iconSize: [22, 22],
+        iconAnchor: [11, 11]
+      });
+      previewLayer.addLayer(L.marker([midLat, midLng], { icon: arrowIcon, interactive: false }));
+    }
+
+    // 4. Scroll matching bottom stop pill into view
+    const pillEl = stopPillRefs.current[activeStop.stopNumber];
+    if (pillEl && pillEl.scrollIntoView) {
+      try {
+        pillEl.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      } catch {}
+    }
+  }, [isPreviewActive, previewIdx, stopTimeline]);
+
+  const handleRecenterMap = () => {
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    if (routeBoundsRef.current) {
+      try {
+        map.flyToBounds(routeBoundsRef.current, { padding: [45, 45], duration: 0.6, maxZoom: 15 });
+        return;
+      } catch {}
+    }
+    map.flyTo([28.6258, 77.2241], 12, { duration: 0.6 });
+  };
+
+  const handleExitPreview = () => {
+    setIsPreviewActive(false);
+    setIsAutoPlaying(false);
+    handleRecenterMap();
+  };
+
+  const handleFocusStop = (stopNumber, idx) => {
+    if (typeof idx === 'number' && stopTimeline.length >= 2) {
+      setIsPreviewActive(true);
+      setIsAutoPlaying(false);
+      setPreviewIdx(idx);
+      return;
+    }
     const map = mapInstanceRef.current;
     const entry = stopMarkersRef.current[stopNumber];
     if (!map || !entry) return;
-    map.setView(entry.coord, 15, { animate: true });
+    map.flyTo(entry.coord, 15, { duration: 0.65 });
     setTimeout(() => {
       try { entry.marker.openPopup(); } catch {}
     }, 180);
   };
+
+  // Active Preview step data for floating top banner
+  const activePreviewStop = isPreviewActive && stopTimeline.length > 0
+    ? stopTimeline[Math.max(0, Math.min(stopTimeline.length - 1, previewIdx))]
+    : null;
+  const nextPreviewStop = isPreviewActive && stopTimeline.length > 0
+    ? stopTimeline[Math.min(stopTimeline.length - 1, previewIdx + 1)]
+    : null;
+  const activeStretchMeta = activePreviewStop && Array.isArray(selectedRoute?.stretches)
+    ? selectedRoute.stretches.find((s) =>
+        (s.from_stop_name && activePreviewStop.stopName && s.from_stop_name.toLowerCase().includes(activePreviewStop.stopName.toLowerCase())) ||
+        (s.to_stop_name && activePreviewStop.stopName && s.to_stop_name.toLowerCase().includes(activePreviewStop.stopName.toLowerCase()))
+      ) || selectedRoute.stretches[0]
+    : null;
+  const rawPreviewCrowd = (activeStretchMeta?.crowding_level || selectedRoute?.crowding_pill || 'GREEN').toUpperCase();
+  const isCrowdRed = rawPreviewCrowd.includes('CROWD') || rawPreviewCrowd === 'RED';
+  const isCrowdAmber = rawPreviewCrowd.includes('STAND') || rawPreviewCrowd === 'AMBER' || rawPreviewCrowd.includes('MODERATE');
+  const previewCrowdLabel = isCrowdRed ? t('crowded') : isCrowdAmber ? t('standing_room') : t('seats_available');
+  const previewCrowdColor = isCrowdRed ? '#DC2626' : isCrowdAmber ? '#D97706' : '#16A34A';
+  const previewCrowdBg = isCrowdRed ? 'rgba(220,38,38,0.12)' : isCrowdAmber ? 'rgba(217,119,6,0.12)' : 'rgba(22,163,74,0.12)';
 
   return (
     <div
@@ -364,7 +540,7 @@ export function CommuterMap({
         position: 'relative'
       }}
     >
-      {/* Top Plain-Language Map Legend Bar */}
+      {/* Top Plain-Language Map Legend Bar + Route Preview Trigger */}
       <div
         dir="ltr"
         style={{
@@ -406,25 +582,234 @@ export function CommuterMap({
             </span>
           )}
         </div>
-        <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-          {t('tap_stop_number') || 'Tap any numbered stop (1, 2, 3...) for timing & stand'}
-        </span>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+            {t('tap_stop_number') || 'Tap any numbered stop (1, 2, 3...) for timing & stand'}
+          </span>
+
+          {stopTimeline.length >= 2 && (
+            <button
+              type="button"
+              onClick={() => {
+                if (isPreviewActive) {
+                  handleExitPreview();
+                } else {
+                  setPreviewIdx(0);
+                  setIsPreviewActive(true);
+                  setIsAutoPlaying(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold active:scale-95 transition-all"
+              style={{
+                backgroundColor: isPreviewActive ? '#DC2626' : 'var(--btn-bg)',
+                color: isPreviewActive ? '#FFFFFF' : 'var(--btn-text)',
+                border: 'none',
+                cursor: 'pointer'
+              }}
+            >
+              <span>{isPreviewActive ? '×' : '▶'}</span>
+              <span>{isPreviewActive ? (t('exit_preview_btn') || 'Exit') : (t('preview_route_btn') || 'Preview')}</span>
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Leaflet Canvas */}
-      <div
-        ref={mapContainerRef}
-        dir="ltr"
-        style={{
-          flex: 1,
-          width: '100%',
-          minHeight: '340px',
-          position: 'relative',
-          backgroundColor: 'var(--bg-subtle)'
-        }}
-        role="region"
-        aria-label="Delhi Bus Route Stop-by-Stop Map"
-      />
+      {/* Leaflet Canvas + Floating Top Banner + Bottom-Right Controls */}
+      <div style={{ position: 'relative', flex: 1, minHeight: '340px', width: '100%' }}>
+        <div
+          ref={mapContainerRef}
+          dir="ltr"
+          style={{
+            width: '100%',
+            height: '100%',
+            minHeight: '340px',
+            position: 'relative',
+            backgroundColor: 'var(--bg-subtle)'
+          }}
+          role="region"
+          aria-label="Delhi Bus Route Stop-by-Stop Map"
+        />
+
+        {/* Floating Top Step Banner in Route Preview Mode */}
+        {isPreviewActive && activePreviewStop && (
+          <div
+            dir="ltr"
+            className="z-[400] shadow-lg"
+            style={{
+              position: 'absolute',
+              top: '12px',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              width: 'calc(100% - 76px)',
+              maxWidth: '520px',
+              backgroundColor: 'var(--bg-card)',
+              color: 'var(--text-primary)',
+              border: '1px solid var(--border-line)',
+              borderRadius: '12px',
+              padding: '10px 14px',
+              zIndex: 400,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '4px'
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-muted)' }}>
+                  {t('stop_label') || 'Stop'} {previewIdx + 1} {t('of_label') || 'of'} {stopTimeline.length}
+                </span>
+                <span
+                  style={{
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    padding: '2px 8px',
+                    borderRadius: '6px',
+                    backgroundColor: activePreviewStop.action === 'transfer' ? '#D97706' : 'var(--btn-bg)',
+                    color: activePreviewStop.action === 'transfer' ? '#FFFFFF' : 'var(--btn-text)'
+                  }}
+                >
+                  {activePreviewStop.action === 'transfer'
+                    ? `${t('switch_here') || 'Switch at'} ${activePreviewStop.stopName} -> ${activePreviewStop.toBus || buses[1] || 'Bus'}`
+                    : (activePreviewStop.busRoute || buses[0] || 'DTC Bus')}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleExitPreview}
+                style={{
+                  background: 'var(--bg-subtle)',
+                  border: '1px solid var(--border-line)',
+                  color: 'var(--text-primary)',
+                  borderRadius: '6px',
+                  padding: '2px 8px',
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  cursor: 'pointer'
+                }}
+              >
+                × {t('exit_preview_btn') || 'Exit'}
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                {nextPreviewStop && nextPreviewStop.stopNumber !== activePreviewStop.stopNumber
+                  ? `${activePreviewStop.stopName} -> ${nextPreviewStop.stopName}`
+                  : activePreviewStop.stopName}
+                {activePreviewStop.displayTime && (
+                  <span className="tabular-nums" style={{ fontWeight: 500, color: 'var(--text-muted)', marginLeft: '6px', fontSize: '11.5px' }}>
+                    {formatTime(activePreviewStop.displayTime)}
+                  </span>
+                )}
+              </div>
+
+              <span
+                style={{
+                  fontSize: '10.5px',
+                  fontWeight: 700,
+                  padding: '2px 8px',
+                  borderRadius: '999px',
+                  color: previewCrowdColor,
+                  backgroundColor: previewCrowdBg
+                }}
+              >
+                {previewCrowdLabel}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Bottom-Right Floating Recenter (◎) & Preview Step Controls */}
+        <div
+          dir="ltr"
+          className="z-[400]"
+          style={{
+            position: 'absolute',
+            bottom: '28px',
+            right: '12px',
+            zIndex: 400,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'flex-end',
+            gap: '8px'
+          }}
+        >
+          {/* Circular Recenter Button */}
+          <button
+            type="button"
+            onClick={handleRecenterMap}
+            title={t('recenter_map') || 'Recenter map'}
+            aria-label={t('recenter_map') || 'Recenter map'}
+            className="w-10 h-10 rounded-full shadow-lg z-[400] flex items-center justify-center bg-white text-[#151413] border border-black/10 dark:bg-[#1c1c21] dark:text-[#f4f4f5] dark:border-white/15 active:scale-95 transition-all"
+            style={{
+              width: '40px',
+              height: '40px',
+              borderRadius: '9999px',
+              cursor: 'pointer'
+            }}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="7" />
+              <circle cx="12" cy="12" r="2.5" fill="#2563EB" stroke="#2563EB" />
+              <line x1="12" y1="2" x2="12" y2="5" />
+              <line x1="12" y1="19" x2="12" y2="22" />
+              <line x1="2" y1="12" x2="5" y2="12" />
+              <line x1="19" y1="12" x2="22" y2="12" />
+            </svg>
+          </button>
+
+          {/* Step-by-Step Controls Cluster (< | ▶/⏸ | >) in Preview Mode */}
+          {isPreviewActive && stopTimeline.length >= 2 && (
+            <div
+              className="shadow-lg flex items-center rounded-full bg-white text-[#151413] border border-black/10 dark:bg-[#1c1c21] dark:text-[#f4f4f5] dark:border-white/15"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                borderRadius: '9999px',
+                overflow: 'hidden'
+              }}
+            >
+              <button
+                type="button"
+                disabled={previewIdx <= 0}
+                onClick={() => {
+                  setIsAutoPlaying(false);
+                  setPreviewIdx((prev) => Math.max(0, prev - 1));
+                }}
+                aria-label="Previous stop"
+                className="w-10 h-10 flex items-center justify-center active:scale-95 transition-all disabled:opacity-35"
+                style={{ width: '40px', height: '40px', border: 'none', background: 'transparent', color: 'inherit', cursor: previewIdx <= 0 ? 'default' : 'pointer', fontWeight: 700 }}
+              >
+                &lt;
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsAutoPlaying((prev) => !prev)}
+                aria-label={isAutoPlaying ? 'Pause route preview' : 'Auto-play route preview'}
+                className="w-10 h-10 flex items-center justify-center active:scale-95 transition-all"
+                style={{ width: '40px', height: '40px', border: 'none', borderLeft: '1px solid var(--border-line)', borderRight: '1px solid var(--border-line)', background: 'transparent', color: 'inherit', cursor: 'pointer', fontWeight: 700 }}
+              >
+                {isAutoPlaying ? '⏸' : '▶'}
+              </button>
+              <button
+                type="button"
+                disabled={previewIdx >= stopTimeline.length - 1}
+                onClick={() => {
+                  setIsAutoPlaying(false);
+                  setPreviewIdx((prev) => Math.min(stopTimeline.length - 1, prev + 1));
+                }}
+                aria-label="Next stop"
+                className="w-10 h-10 flex items-center justify-center active:scale-95 transition-all disabled:opacity-35"
+                style={{ width: '40px', height: '40px', border: 'none', background: 'transparent', color: 'inherit', cursor: previewIdx >= stopTimeline.length - 1 ? 'default' : 'pointer', fontWeight: 700 }}
+              >
+                &gt;
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
 
       {/* Interactive Numbered Stop Sequence Strip (1 -> 2 -> 3 -> 4...) */}
       {stopTimeline.length > 0 && (
@@ -446,14 +831,16 @@ export function CommuterMap({
             const isBoard = st.action === 'board';
             const isAlight = st.action === 'alight';
             const isTransfer = st.action === 'transfer';
+            const isActivePreviewPill = isPreviewActive && previewIdx === idx;
             const badgeBg = isBoard ? '#16A34A' : isAlight ? '#DC2626' : isTransfer ? '#D97706' : 'var(--bg-subtle)';
             const badgeFg = (isBoard || isAlight || isTransfer) ? '#FFFFFF' : 'var(--text-primary)';
 
             return (
               <React.Fragment key={st.stopNumber}>
                 <button
+                  ref={(el) => { stopPillRefs.current[st.stopNumber] = el; }}
                   type="button"
-                  onClick={() => handleFocusStop(st.stopNumber)}
+                  onClick={() => handleFocusStop(st.stopNumber, idx)}
                   title={`Focus Stop ${st.stopNumber}: ${st.stopName} (${st.platform})`}
                   style={{
                     display: 'inline-flex',
@@ -461,11 +848,15 @@ export function CommuterMap({
                     gap: '6px',
                     padding: '4px 10px 4px 5px',
                     borderRadius: '999px',
-                    border: isTransfer ? '1px solid #D97706' : '1px solid var(--border-line)',
-                    backgroundColor: 'var(--bg-subtle)',
+                    border: isActivePreviewPill
+                      ? '1.5px solid #2563EB'
+                      : isTransfer
+                        ? '1px solid #D97706'
+                        : '1px solid var(--border-line)',
+                    backgroundColor: isActivePreviewPill ? 'rgba(37, 99, 235, 0.12)' : 'var(--bg-subtle)',
                     color: 'var(--text-primary)',
                     fontSize: '11.5px',
-                    fontWeight: 600,
+                    fontWeight: isActivePreviewPill ? 700 : 600,
                     cursor: 'pointer',
                     flexShrink: 0
                   }}

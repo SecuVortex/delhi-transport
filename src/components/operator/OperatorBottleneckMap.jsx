@@ -32,6 +32,7 @@ export function OperatorBottleneckMap({
   const mapInstanceRef = useRef(null);
   const layerGroupRef = useRef(null);
   const polylineRefs = useRef({});
+  const routeBoundsRef = useRef(null);
   const [inspectedRouteCode, setInspectedRouteCode] = useState('all');
 
   const inspectedCatalogRoute = inspectedRouteCode !== 'all'
@@ -120,7 +121,9 @@ export function OperatorBottleneckMap({
         });
 
         try {
-          map.fitBounds(L.latLngBounds(stopCoords), { padding: [45, 45], maxZoom: 14 });
+          const bounds = L.latLngBounds(stopCoords);
+          routeBoundsRef.current = bounds;
+          map.fitBounds(bounds, { padding: [45, 45], maxZoom: 14 });
         } catch {}
 
         // Road-snap the full route
@@ -129,6 +132,7 @@ export function OperatorBottleneckMap({
           if (!isCancelled && roadCoords && roadCoords.length > 1) {
             casingPoly.setLatLngs(roadCoords);
             routePoly.setLatLngs(roadCoords);
+            routeBoundsRef.current = L.latLngBounds(roadCoords);
           }
         } catch {}
 
@@ -248,7 +252,9 @@ export function OperatorBottleneckMap({
 
       if (allPoints.length > 1) {
         try {
-          map.fitBounds(L.latLngBounds(allPoints), { padding: [35, 35], maxZoom: 13 });
+          const bounds = L.latLngBounds(allPoints);
+          routeBoundsRef.current = bounds;
+          map.fitBounds(bounds, { padding: [35, 35], maxZoom: 13 });
         } catch {}
       }
 
@@ -401,21 +407,60 @@ export function OperatorBottleneckMap({
         </div>
       </div>
 
-      {/* Map Canvas */}
-      <div
-        ref={mapContainerRef}
-        dir="ltr"
-        style={{
-          height: height || '440px',
-          minHeight: '400px',
-          width: '100%',
-          position: 'relative',
-          backgroundColor: 'var(--bg-subtle)',
-          zIndex: 1
-        }}
-        role="region"
-        aria-label="Interactive Delhi Bottleneck Congestion Map"
-      />
+      {/* Map Canvas with Floating Recenter Button */}
+      <div style={{ position: 'relative', width: '100%', height: height || '440px', minHeight: '400px' }}>
+        <div
+          ref={mapContainerRef}
+          dir="ltr"
+          style={{
+            height: '100%',
+            width: '100%',
+            position: 'relative',
+            backgroundColor: 'var(--bg-subtle)',
+            zIndex: 1
+          }}
+          role="region"
+          aria-label="Interactive Delhi Bottleneck Congestion Map"
+        />
+
+        {/* Google Maps-Style Bottom-Right Floating Recenter Button */}
+        <button
+          type="button"
+          onClick={() => {
+            const map = mapInstanceRef.current;
+            if (!map) return;
+            if (routeBoundsRef.current) {
+              try {
+                map.flyToBounds(routeBoundsRef.current, { padding: [45, 45], duration: 0.6, maxZoom: 14 });
+                return;
+              } catch {}
+            }
+            map.flyTo([28.6258, 77.2241], 11, { duration: 0.6 });
+          }}
+          title={t('recenter_map') || 'Recenter map'}
+          aria-label={t('recenter_map') || 'Recenter map'}
+          className="w-10 h-10 rounded-full shadow-lg z-[400] flex items-center justify-center bg-white text-[#151413] border border-black/10 dark:bg-[#1c1c21] dark:text-[#f4f4f5] dark:border-white/15 active:scale-95 transition-all"
+          style={{
+            position: 'absolute',
+            bottom: '28px',
+            right: '12px',
+            width: '40px',
+            height: '40px',
+            borderRadius: '9999px',
+            zIndex: 400,
+            cursor: 'pointer'
+          }}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="7" />
+            <circle cx="12" cy="12" r="2.5" fill="#2563EB" stroke="#2563EB" />
+            <line x1="12" y1="2" x2="12" y2="5" />
+            <line x1="12" y1="19" x2="12" y2="22" />
+            <line x1="2" y1="12" x2="5" y2="12" />
+            <line x1="19" y1="12" x2="22" y2="12" />
+          </svg>
+        </button>
+      </div>
 
       {/* Ordered Stop Sequence Strip when inspecting a specific route */}
       {inspectedCatalogRoute && (

@@ -104,6 +104,11 @@ export const TRANSLATIONS = {
     switch_here: 'Switch at',
     tap_stop_number: 'Tap any numbered stop (1, 2, 3...) for timing & stand',
     operator_map_title: 'Interactive Delhi Bottleneck & Route Map',
+    preview_route_btn: 'Preview',
+    exit_preview_btn: 'Exit',
+    recenter_map: 'Recenter map',
+    stop_label: 'Stop',
+    of_label: 'of',
 
     // Gov Portal / Citizen Services
     helpline_btn: 'Citizen Helplines & Fares',
@@ -342,6 +347,11 @@ export const TRANSLATIONS = {
     switch_here: 'यहाँ बस बदलें:',
     tap_stop_number: 'समय और स्टैंड देखने के लिए नंबर (1, 2, 3...) पर टैप करें',
     operator_map_title: 'इंटरैक्टिव दिल्ली बॉटलनेक और बस रूट मैप',
+    preview_route_btn: 'प्रीव्यू',
+    exit_preview_btn: 'बंद करें',
+    recenter_map: 'मैप रीसेंटर करें',
+    stop_label: 'स्टॉप',
+    of_label: 'में से',
 
     // Gov Portal / Citizen Services
     helpline_btn: 'हेल्पलाइन व किराया',
