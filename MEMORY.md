@@ -529,8 +529,8 @@ Documented in `src/styles/variables.css`:
 - `383b3d2`: Removed `Model Parameters` and `Print Itinerary` buttons (and inline model drawer) from `JourneyPlannerPage.jsx` while keeping `ModelAssumptionsDrawer` intact in `TrafficAnalyticsPage.jsx`.
 - `f53b09c`: Restored `Print Itinerary` in the top-right header of `JourneyPlannerPage.jsx` as a circular 40x40px icon-only button (`h-10 w-10 rounded-full`) with `t('print_card_btn')` tooltip/aria-label while keeping `Model Parameters` hidden.
 - `df17215`: Added Google Maps-style bottom-right floating Recenter (`40x40px` `rounded-full`) button to `CommuterMap.jsx` and `OperatorBottleneckMap.jsx`, implemented step-by-step `Preview` mode (`<`, `▶/⏸` auto-walk 2.2s, `>`, floating step banner, `flyTo` stop glide, pulsing marker, directional arrow, active stretch highlight, bottom stop pill sync) in `CommuterMap.jsx`, and fixed dark-mode `.leaflet-tile` seams (`outline: 1px solid transparent`, `filter` only on `.leaflet-tile-pane`) in `src/index.css`.
-- Latest: Removed duplicate `MetroTransit` brand block in `Sidebar.jsx` header and restored a `36x36px` (`h-9 w-9 rounded-full`) top-right close (`×`) button (`aria-label="Close sidebar"`) that closes the mobile drawer or toggles collapse.
-- Policy Note: `MEMORY.md` must be updated on every code or configuration change.
+- `a12801f`: Removed duplicate `MetroTransit` brand block in `Sidebar.jsx` header and restored a `36x36px` (`h-9 w-9 rounded-full`) top-right close (`x`) button (`aria-label="Close sidebar"`) that closes the mobile drawer or toggles collapse.
+- Policy Note: `MEMORY.md` must be updated on every code or configuration change. Current status is fully in sync with production build passing exit 0.
 
 
 
